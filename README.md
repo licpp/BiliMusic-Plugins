@@ -4,13 +4,8 @@
 
 ## 开发和投稿
 
-1. 使用 Node.js 22+，按[投稿指南](SUBMITTING.md)安装工具并打包。`esbuild` 支持 TypeScript、TSX、JSX 和 npm 依赖。
-2. 在插件源码仓库发布 GitHub Release，上传公开的 `.bmplugin` 资产。用已登录的 GitHub CLI 向收录仓发起纯 JSON 元数据 PR。
-
-   ```sh
-   npx @bilimusic/plugin-tools publish . --release-url https://github.com/owner/repo/releases/download/v1.0.0/plugin.bmplugin
-   ```
-
+1. 常规和复杂插件首选 BiliMusic 官方推荐的 Vite 适配器 `@bilimusic/vite-bmplugin`，尤其是 TypeScript 项目和带自定义页面的插件。纯声明主题、图标包和轻量脚本可用零配置 CLI `bilimusic-plugin`。 [官方插件开发者指南](https://github.com/licpp/BiliMusic-Desktop/blob/main/docs/plugin-platform/DEVELOPER.md)
+2. 构建并测试插件，在源码仓库发布 GitHub Release，上传公开的 `.bmplugin` 资产。用已登录的 GitHub CLI 向收录仓发起元数据 PR。Vite 投稿使用现成包，CLI 投稿会重新构建。 [投稿指南](SUBMITTING.md#准备-pr)
 3. 收录仓 CI 校验资产和历史，并在 PR 报告中展示风险等级、权限变化、SDK 方法、外部域名和冒烟结果。
 4. 补齐源码提交、依赖锁、权限用途和已验证平台。维护者按审查结果核对构建和包摘要。
 

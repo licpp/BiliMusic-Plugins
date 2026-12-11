@@ -1,6 +1,12 @@
 # 投稿可执行插件
 
-## 安装作者工具
+## 选择作者工具
+
+BiliMusic 官方推荐常规和复杂插件优先使用 Vite 适配器 `@bilimusic/vite-bmplugin`，尤其是 TypeScript 项目和带自定义页面的插件。适配器与脚手架尚未发布到 npm。源码构建、网页预览和实际宿主签名安装见 [官方插件开发者指南](https://github.com/licpp/BiliMusic-Desktop/blob/main/docs/plugin-platform/DEVELOPER.md#选择开发工具)。
+
+### 官方 CLI
+
+纯声明主题、图标包和轻量脚本可用零配置 CLI。使用 Node.js 22 或更新版本。
 
 运行 `npm install --global @bilimusic/plugin-tools`。SDK 可以用 `npm install @bilimusic/plugin-sdk` 装进自己的项目，CLI 示例已附带 SDK。
 
@@ -10,7 +16,7 @@
 npm install --global ./bilimusic-plugin-sdk-1.0.0.tgz ./bilimusic-plugin-tools-1.1.0.tgz
 ```
 
-也可以在 BiliMusic 源码中运行 `node /path/to/BiliMusic-Desktop/packages/plugin-tools/cli.mjs`，后接下面的命令和项目路径。
+也可以使用 BiliMusic 源码中的 CLI。在已安装依赖的宿主根目录运行 `npm run build:plugin-tools`，再用 `node /path/to/BiliMusic-Desktop/packages/plugin-tools/dist/cli.mjs` 执行下面的命令。
 
 ```sh
 bilimusic-plugin init my-example --id your-name.chapter-editor
@@ -37,7 +43,11 @@ bilimusic-plugin dev
 
 ## 准备 PR
 
-- 上传 `.bmplugin` 到 GitHub Release，再执行 `npx @bilimusic/plugin-tools publish . --release-url <资产HTTPS地址>`。工具检查本机测试、两次确定性构建、远端包和现有版本，提交纯 JSON 元数据。使用 `--dry-run` 离线预览。
+先构建并测试，在插件源码仓库发布 GitHub Release，显式上传公开的 `.bmplugin` 资产。使用已登录的 GitHub CLI 按构建方式投稿。
+
+- **Vite 项目**在插件项目目录运行 `pnpm exec vite-bmplugin publish --repo licpp/BiliMusic-Plugins`。命令使用现成包，构建和上传需事先完成。默认按 GitHub `origin`、标签 `plugin-<id>-v<version>` 和文件名 `<id>-<version>.bmplugin` 定位资产。也可用 `--release-url <资产HTTPS地址>` 指定。 [市场资料与投稿选项](https://github.com/licpp/BiliMusic-Desktop/blob/main/docs/plugin-platform/DEVELOPER.md#投稿流程)
+- **CLI 项目**在插件项目目录运行 `npx @bilimusic/plugin-tools publish . --release-url <资产HTTPS地址>`。CLI 校验项目、运行测试、重新构建两次并比对摘要和远端包。
+- 两种命令都支持 `--dry-run` 离线预览。
 - 首次投稿使用 `<作者>.<插件>` ID，并添加 `plugins/authors/<作者>.json`。作者维护者采用 `{name, github?, url?}`。受控组织由维护者配置，投稿 PR 不能修改白名单。
 - `plugins/packages/<插件 ID>/plugin.json` 保存市场资料和版本记录。可填写 GitHub 仓库或其他 HTTPS 源码地址 `repository`、反馈页 `supportUrl` 和插件级 `maintainers`。新增版本的记录附 `releaseUrl`、`sha256` 与 `size`，并与包内清单对齐。更新时追加版本，保留历史记录。
 - 可选的市场图标和截图放在 `plugins/assets/<插件 ID>/`，使用可分发的 PNG、JPEG 或 WebP，每张最大 3 MiB。主题随包提供主题描述和资源。
