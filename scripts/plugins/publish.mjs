@@ -67,7 +67,7 @@ function quietExec(command, args, options, failure) {
 function sshCommand(args, input, phase) {
   return new Promise((resolveResult, reject) => {
     const fail = () => reject(new Error(`Website SSH ${phase} failed`))
-    const child = spawn('/usr/bin/ssh', args, {env: {PATH: '/usr/bin:/bin', LANG: 'C'}, stdio: ['pipe', 'pipe', 'ignore'], timeout: 120_000, killSignal: 'SIGKILL'})
+    const child = spawn('/usr/bin/ssh', args, {env: {PATH: '/usr/bin:/bin', LANG: 'C'}, stdio: ['pipe', 'pipe', 'ignore'], timeout: phase === 'stage' ? 300_000 : 120_000, killSignal: 'SIGKILL'})
     let text = ''
     child.stdout.setEncoding('utf8').on('data', chunk => {
       text += chunk
