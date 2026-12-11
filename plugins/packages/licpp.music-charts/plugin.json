@@ -1,6 +1,6 @@
 {
   "name": "音乐榜",
-  "description": "licpp 的个人音乐榜插件。浏览华语、粤语、英语、日语、ACG、原创、Billboard 和歌手榜。",
+  "description": "licpp 的个人音乐榜插件。浏览歌手、华语、英语、日语、韩语、ACG、原创和 Billboard 榜。",
   "category": "tool",
   "keywords": [],
   "id": "licpp.music-charts",
@@ -10,6 +10,205 @@
   "repository": "https://github.com/licpp/music-charts",
   "supportUrl": "https://github.com/licpp/music-charts/issues",
   "releases": [
+    {
+      "version": "0.1.3",
+      "format": "bmplugin/1",
+      "hostApiVersion": 2,
+      "minAppVersion": "0.5.2",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "android",
+        "ios"
+      ],
+      "permissions": [
+        {
+          "name": "views.contribute"
+        },
+        {
+          "name": "views.open"
+        },
+        {
+          "name": "catalog.search",
+          "scope": {
+            "providers": [
+              "bilibili"
+            ],
+            "kinds": [
+              "video"
+            ]
+          }
+        },
+        {
+          "name": "player.control",
+          "scope": {
+            "actions": [
+              "play"
+            ]
+          }
+        },
+        {
+          "name": "player.read"
+        },
+        {
+          "name": "player.queue.write",
+          "scope": {
+            "actions": [
+              "add"
+            ]
+          }
+        },
+        {
+          "name": "library.write",
+          "required": false,
+          "scope": {
+            "actions": [
+              "playlist.add"
+            ]
+          }
+        },
+        {
+          "name": "workspace.external",
+          "required": false,
+          "scope": {
+            "origins": [
+              "https://y.qq.com",
+              "https://music.163.com",
+              "https://music.apple.com",
+              "https://www.kugou.com",
+              "https://www.officialcharts.com",
+              "https://www.billboard.com",
+              "https://www.billboard-japan.com",
+              "https://music.bilibili.com",
+              "https://www.rthk.hk",
+              "https://circlechart.kr"
+            ]
+          }
+        },
+        {
+          "name": "http.request",
+          "scope": {
+            "allow": [
+              {
+                "origin": "https://licpp.github.io",
+                "pathPrefix": "/music-charts/data/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://circlechart.kr",
+                "pathPrefix": "/uploadDir/albumImg/thumb/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://y.gtimg.cn",
+                "pathPrefix": "/music/photo_new/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p1.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p2.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p3.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p4.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://imgessl.kugou.com",
+                "pathPrefix": "/stdmusic/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://is1-ssl.mzstatic.com",
+                "pathPrefix": "/image/thumb/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://is2-ssl.mzstatic.com",
+                "pathPrefix": "/image/thumb/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://is3-ssl.mzstatic.com",
+                "pathPrefix": "/image/thumb/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://is4-ssl.mzstatic.com",
+                "pathPrefix": "/image/thumb/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://is5-ssl.mzstatic.com",
+                "pathPrefix": "/image/thumb/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://www.billboard-japan.com",
+                "pathPrefix": "/scale/rankinfo/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://charts-static.billboard.com",
+                "pathPrefix": "/img/",
+                "methods": [
+                  "GET"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "changelog": [
+        "新增韩语榜，华语榜继续收录粤语歌曲。",
+        "歌手热歌合并重复发行，保留所有并列第 50 名的歌曲。",
+        "首屏歌手榜随插件加载，返回榜单时保留内容和滚动位置。",
+        "较长的演唱名单单行显示，匹配进度更新时列表位置保持稳定。"
+      ],
+      "releaseUrl": "https://github.com/licpp/music-charts/releases/download/plugin-licpp.music-charts-v0.1.3/licpp.music-charts-0.1.3.bmplugin",
+      "sha256": "92fc8725d11c41dc33e61f531b9bfa90c2d4c551c673e98f05edd31216365ea5",
+      "size": 166406
+    },
     {
       "version": "0.1.2",
       "format": "bmplugin/1",
