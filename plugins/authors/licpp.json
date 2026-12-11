@@ -1,0 +1,11 @@
+{
+  "id": "licpp",
+  "name": "licpp",
+  "description": "Maintainer of licpp.music-charts.",
+  "maintainers": [
+    {
+      "name": "licpp",
+      "github": "licpp"
+    }
+  ]
+}
