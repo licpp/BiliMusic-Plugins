@@ -92,7 +92,7 @@ jobs:
     permissions:
       actions: read
       issues: write
-      pull-requests: read
+      pull-requests: write
       statuses: write
     steps:
       - uses: actions/download-artifact@v4
@@ -108,7 +108,7 @@ jobs:
           SCAN_SUCCESS: ${{ needs.scan-submission.outputs.success }}
           RISK: ${{ needs.scan-submission.outputs.risk_level }}
         run: |
-          current=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json headRefOid,state --jq 'select(.state == "OPEN") | .headRefOid')
+          current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq 'select(.state == "open") | .head.sha')
           if [[ "$current" != "$HEAD" ]]; then exit 0; fi
           report="$RUNNER_TEMP/review/plugin-submission.md"
           if [[ ! -s "$report" ]]; then
