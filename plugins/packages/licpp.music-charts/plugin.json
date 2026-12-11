@@ -11,6 +11,197 @@
   "supportUrl": "https://github.com/licpp/music-charts/issues",
   "releases": [
     {
+      "version": "0.1.2",
+      "format": "bmplugin/1",
+      "hostApiVersion": 2,
+      "minAppVersion": "0.5.2",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "android",
+        "ios"
+      ],
+      "permissions": [
+        {
+          "name": "views.contribute"
+        },
+        {
+          "name": "views.open"
+        },
+        {
+          "name": "catalog.search",
+          "scope": {
+            "providers": [
+              "bilibili"
+            ],
+            "kinds": [
+              "video"
+            ]
+          }
+        },
+        {
+          "name": "player.control",
+          "scope": {
+            "actions": [
+              "play"
+            ]
+          }
+        },
+        {
+          "name": "player.read"
+        },
+        {
+          "name": "player.queue.write",
+          "scope": {
+            "actions": [
+              "add"
+            ]
+          }
+        },
+        {
+          "name": "library.write",
+          "required": false,
+          "scope": {
+            "actions": [
+              "playlist.add"
+            ]
+          }
+        },
+        {
+          "name": "workspace.external",
+          "required": false,
+          "scope": {
+            "origins": [
+              "https://y.qq.com",
+              "https://music.163.com",
+              "https://music.apple.com",
+              "https://www.kugou.com",
+              "https://www.officialcharts.com",
+              "https://www.billboard.com",
+              "https://www.billboard-japan.com",
+              "https://music.bilibili.com",
+              "https://www.rthk.hk"
+            ]
+          }
+        },
+        {
+          "name": "http.request",
+          "scope": {
+            "allow": [
+              {
+                "origin": "https://licpp.github.io",
+                "pathPrefix": "/music-charts/data/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://y.gtimg.cn",
+                "pathPrefix": "/music/photo_new/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p1.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p2.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p3.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p4.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://imgessl.kugou.com",
+                "pathPrefix": "/stdmusic/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://is1-ssl.mzstatic.com",
+                "pathPrefix": "/image/thumb/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://is2-ssl.mzstatic.com",
+                "pathPrefix": "/image/thumb/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://is3-ssl.mzstatic.com",
+                "pathPrefix": "/image/thumb/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://is4-ssl.mzstatic.com",
+                "pathPrefix": "/image/thumb/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://is5-ssl.mzstatic.com",
+                "pathPrefix": "/image/thumb/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://www.billboard-japan.com",
+                "pathPrefix": "/scale/rankinfo/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://charts-static.billboard.com",
+                "pathPrefix": "/img/",
+                "methods": [
+                  "GET"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "changelog": [
+        "按页加载榜单，优先加载可见封面并缓存已浏览内容。",
+        "歌手榜移到首位，歌手页展示跨来源热门歌曲。",
+        "选视频改为图标入口和带封面的搜索结果，修复手机上排名数字换行。",
+        "浏览时不预先匹配视频，点击歌曲后再匹配播放。"
+      ],
+      "releaseUrl": "https://github.com/licpp/music-charts/releases/download/plugin-licpp.music-charts-v0.1.2/licpp.music-charts-0.1.2.bmplugin",
+      "sha256": "ba5d8ba169940f3c8beb374cdd2f5ffcbaab30e542865917e3f0b9c9ca58ccb4",
+      "size": 108856
+    },
+    {
       "version": "0.1.1",
       "format": "bmplugin/1",
       "hostApiVersion": 2,
