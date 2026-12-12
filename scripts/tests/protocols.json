@@ -108,6 +108,11 @@
         {
           "sourceEntryId": "row-7",
           "title": "Song",
+          "rank": 7,
+          "artistCredit": "A / B",
+          "artworkUrls": [
+            "https://images.example.com/7.jpg"
+          ],
           "playback": {
             "kind": "resolve",
             "resolver": "music"

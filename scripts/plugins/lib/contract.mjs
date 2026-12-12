@@ -130,7 +130,10 @@ const checkContentPlayback = any(
   object({kind: one('resolve'), resolver: localId}),
   object({kind: one('match'), title: text(512, 1), artists: array(text(200, 1), 48, 0)}, {durationMs: integer(0, 9007199254740991), album: text(512, 1)})
 )
-const checkContentEntry = object({sourceEntryId: handle, title: text(512, 1)}, {artists: array(text(200, 1), 48, 0), album: text(512, 1), artwork: handle, durationMs: integer(0, 9007199254740991), subtitle: text(512, 1), playback: checkContentPlayback, directory: handle})
+const checkContentEntry = object(
+  {sourceEntryId: handle, title: text(512, 1)},
+  {artists: array(text(200, 1), 48, 0), album: text(512, 1), artwork: handle, durationMs: integer(0, 9007199254740991), subtitle: text(512, 1), rank: integer(1, 999999), artistCredit: text(8192, 1), artworkUrls: array(text(2048, 1), 3, 1), playback: checkContentPlayback, directory: handle}
+)
 const checkBrowseResult = object({directory: handle, listRevision: handle, items: array(checkContentEntry, 200, 0), reread: bool}, {next: handle, total: integer(0, 9007199254740991), continuous: bool, order: object({offset: integer(0, 9007199254740991), ids: array(handle, 200, 0), digest: text(64, 64)})})
 const checkResolveRequest = object({directory: handle, listRevision: handle, sourceEntryId: handle, purpose: one('play', 'prefetch', 'manual')})
 const checkResolveCandidate = any(object({kind: one('source'), source: object({provider: one('bilibili'), videoId: videoId}, {partId: partId, part: integer(1, 1000000)})}), object({kind: one('track'), track: handle}))
