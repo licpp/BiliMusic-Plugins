@@ -1,33 +1,34 @@
 import {PLUGIN_VIEW_TARGETS, validMinimumWebView} from './webview.mjs'
-
 export {PLUGIN_VIEW_TARGETS}
 export const HOST_API_VERSION = 2
+export const MUSIC_LIMITS = Object.freeze({artists: 48, tracks: 2_000, reorder: 10_000, downloads: 200})
 export const FILE_CHUNK_BYTES = 512 * 1024
 export const PACKAGE_FORMAT = 'bmplugin/1'
 export const DESKTOP_PLATFORMS = Object.freeze(['macos', 'windows', 'linux'])
 export const PLUGIN_PLATFORMS = Object.freeze([...DESKTOP_PLATFORMS, 'ios', 'android', 'car', 'harmony'])
-
-export const ERROR_CODES = Object.freeze([
-  'invalid_argument', 'unsupported', 'not_found', 'permission_denied', 'user_cancelled', 'cancelled',
-  'stale_context', 'conflict', 'read_only', 'auth_required', 'verification_required', 'offline', 'upstream_error',
-  'rate_limited', 'busy', 'limit_exceeded', 'timeout', 'internal'
-])
-
+export const HOST_CONTRACTS = Object.freeze({
+  'catalog.video-search': 1,
+  'catalog.recording-search': 1,
+  'catalog.lyrics-search': 1
+})
+export const ERROR_CODES = Object.freeze(['invalid_argument', 'unsupported', 'not_found', 'permission_denied', 'user_cancelled', 'cancelled', 'stale_context', 'conflict', 'read_only', 'auth_required', 'verification_required', 'offline', 'upstream_error', 'rate_limited', 'busy', 'limit_exceeded', 'timeout', 'internal'])
 export class PluginError extends Error {
+  code
+  field
+  retryAtMs
   constructor(code, message, details = {}) {
     super(message)
     this.name = 'PluginError'
     this.code = ERROR_CODES.includes(code) ? code : 'internal'
     if (typeof details.field === 'string') this.field = details.field
-    if (Number.isSafeInteger(details.retryAtMs) && details.retryAtMs >= 0) this.retryAtMs = details.retryAtMs
+    const retryAtMs = details.retryAtMs
+    if (typeof retryAtMs === 'number' && Number.isSafeInteger(retryAtMs) && retryAtMs >= 0) this.retryAtMs = retryAtMs
   }
-
   toJSON() {
     const {code, message, field, retryAtMs} = this
     return {code, message, field, retryAtMs}
   }
 }
-
 const forbiddenKeys = new Set(['__proto__', 'constructor', 'prototype'])
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key)
 const plain = value => {
@@ -35,30 +36,67 @@ const plain = value => {
   const prototype = Object.getPrototypeOf(value)
   return (prototype === Object.prototype || prototype === null) && Object.keys(value).every(key => !forbiddenKeys.has(key))
 }
-const text = (max = 4096, min = 1) => value => typeof value === 'string' && value.length >= min && value.length <= max && !value.includes('\0')
-const integer = (min = 0, max = Number.MAX_SAFE_INTEGER) => value => Number.isSafeInteger(value) && value >= min && value <= max
+const text =
+  (max = 4096, min = 1) =>
+  value =>
+    typeof value === 'string' && value.length >= min && value.length <= max && !value.includes('\0')
+const integer =
+  (min = 0, max = Number.MAX_SAFE_INTEGER) =>
+  value =>
+    Number.isSafeInteger(value) && value >= min && value <= max
 const number = (min, max) => value => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max
 const bool = value => typeof value === 'boolean'
-const one = (...values) => value => values.includes(value)
-const any = (...checks) => value => checks.some(check => check(value))
-const array = (check, max, min = 0) => value => Array.isArray(value) && value.length >= min && value.length <= max && value.every(check)
-const object = (required, optional = {}) => value => plain(value) &&
-  Object.entries(required).every(([key, check]) => own(value, key) && check(value[key])) &&
-  Object.keys(value).every(key => own(required, key) || (own(optional, key) && (value[key] === undefined || optional[key](value[key]))))
+const one =
+  (...values) =>
+  value =>
+    values.includes(value)
+const any =
+  (...checks) =>
+  value =>
+    checks.some(check => check(value))
+const array =
+  (check, max, min = 0) =>
+  value =>
+    Array.isArray(value) && value.length >= min && value.length <= max && value.every(check)
+const object =
+  (required, optional = {}) =>
+  value =>
+    plain(value) && Object.entries(required).every(([key, check]) => own(value, key) && check(value[key])) && Object.keys(value).every(key => own(required, key) || (own(optional, key) && (value[key] === undefined || optional[key](value[key]))))
 const alternatives = (key, variants) => value => plain(value) && typeof value[key] === 'string' && own(variants, value[key]) && variants[value[key]](value)
-const record = (check, limit = 128) => value => plain(value) && Object.keys(value).length <= limit && Object.entries(value).every(([key, entry]) => text(256)(key) && check(entry))
+const record =
+  (check, limit = 128) =>
+  value =>
+    plain(value) && Object.keys(value).length <= limit && Object.entries(value).every(([key, entry]) => text(256)(key) && check(entry))
 const handle = text(512)
 const timestamp = integer()
 const statisticsTimestamp = integer(0, 253_402_185_599_999)
-const statisticsInput = object({
-  startMs: statisticsTimestamp, endMs: statisticsTimestamp, dimension: one('summary', 'day', 'track', 'artist')
-}, {cursor: text(64)})
+const statisticsInput = object(
+  {
+    startMs: statisticsTimestamp,
+    endMs: statisticsTimestamp,
+    dimension: one('summary', 'day', 'track', 'artist')
+  },
+  {cursor: text(64)}
+)
 const localId = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(value)
 const boundName = value => typeof value === 'string' && /^[a-z][a-z0-9._-]{0,127}$/.test(value)
-const pluginId = value => typeof value === 'string' && /^[a-z](?:[a-z0-9-]{0,46}[a-z0-9])?\.[a-z](?:[a-z0-9-]{0,46}[a-z0-9])?$/.test(value)
-const version = value => typeof value === 'string' && /^(?:0|[1-9]\d{0,8})(\.(?:0|[1-9]\d{0,8})){2}$/.test(value)
+const labelCharacters = /^[a-z0-9-]+$/
+const lowerAlphaCharacter = /^[a-z]$/
+const lowerAlphaNumericCharacter = /^[a-z0-9]$/
+const pluginLabel = value => typeof value === 'string' && value.length > 0 && value.length <= 48 && labelCharacters.test(value) && lowerAlphaCharacter.test(value[0]) && lowerAlphaNumericCharacter.test(value.at(-1))
+const pluginId = value => {
+  if (typeof value !== 'string') return false
+  const labels = value.split('.')
+  return labels.length === 2 && labels.every(pluginLabel)
+}
+const versionComponent = /^[1-9]\d{0,8}$/
+const version = value => {
+  if (typeof value !== 'string') return false
+  const parts = value.split('.')
+  return parts.length === 3 && parts.every(part => part === '0' || versionComponent.test(part))
+}
 const byteMarker = value => object({$bytes: value => typeof value === 'string' && value.length <= 24 * 1024 * 1024 && value.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(value)})(value)
-const bytes = value => value instanceof Uint8Array ? value.byteLength <= 16 * 1024 * 1024 : byteMarker(value)
+const bytes = value => (value instanceof Uint8Array ? value.byteLength <= 16 * 1024 * 1024 : byteMarker(value))
 const json = (value, depth = 0) => {
   if (depth > 32) return false
   if (value === null || bool(value) || typeof value === 'string') return true
@@ -68,10 +106,169 @@ const json = (value, depth = 0) => {
   if (own(value, '$bytes')) return byteMarker(value)
   return Object.keys(value).length <= 2_048 && Object.values(value).every(item => json(item, depth + 1))
 }
-
+const htmlPath = value => isPackagePath(value) && /^views\/.+\.html$/.test(value)
+const uiPath = value => isPackagePath(value) && /^code\/.+\.js$/.test(value)
+const vectorPath = value => isPackagePath(value) && /^icons\/.+\.json$/.test(value)
+const videoId = value => typeof value === 'string' && /^BV[A-Za-z0-9]{10}$/.test(value)
+const partId = value => typeof value === 'string' && /^[1-9]\d{0,19}$/.test(value)
+// <generated-contracts>
+// Generated by npm run plugins:contracts from scripts/plugins/contracts.mjs
+const checkIconReference = object({kind: one('host', 'plugin'), id: localId})
+const checkIconDeclaration = object({id: localId, entry: vectorPath, name: localId})
+const checkViewDeclaration = any(
+  object({id: localId, title: text(160, 1), presentation: one('page', 'panel', 'dialog'), entry: htmlPath}, {renderer: one('webview'), skeleton: one('list', 'detail', 'grid'), icon: checkIconReference}),
+  object(
+    {id: localId, title: text(160, 1), presentation: one('page', 'panel', 'dialog'), renderer: one('standard'), registration: localId, uiEntry: uiPath},
+    {skeleton: one('list', 'detail', 'grid'), icon: checkIconReference, fallback: localId, components: array(one('Stack', 'Grid', 'Text', 'Button', 'Input', 'Tabs', 'Skeleton', 'Artwork', 'TrackRow', 'TrackList', 'VideoPicker', 'Menu', 'Status'), 13, 1)}
+  )
+)
+const checkBrowseRequest = object({directory: handle}, {sort: localId, filters: array(object({key: localId, value: text(512, 1)}), 32, 0), listRevision: handle, cursor: handle, limit: integer(1, 200)})
+const checkContentPlayback = any(
+  any(object({kind: one('source'), source: object({provider: one('bilibili'), videoId: videoId}, {partId: partId, part: integer(1, 1000000)})}), object({kind: one('track'), track: handle})),
+  object({kind: one('resolve'), resolver: localId}),
+  object({kind: one('match'), title: text(512, 1), artists: array(text(200, 1), 48, 0)}, {durationMs: integer(0, 9007199254740991), album: text(512, 1)})
+)
+const checkContentEntry = object({sourceEntryId: handle, title: text(512, 1)}, {artists: array(text(200, 1), 48, 0), album: text(512, 1), artwork: handle, durationMs: integer(0, 9007199254740991), subtitle: text(512, 1), playback: checkContentPlayback, directory: handle})
+const checkBrowseResult = object({directory: handle, listRevision: handle, items: array(checkContentEntry, 200, 0), reread: bool}, {next: handle, total: integer(0, 9007199254740991), continuous: bool})
+const checkResolveRequest = object({directory: handle, listRevision: handle, sourceEntryId: handle, purpose: one('play', 'prefetch', 'manual')})
+const checkResolveCandidate = any(object({kind: one('source'), source: object({provider: one('bilibili'), videoId: videoId}, {partId: partId, part: integer(1, 1000000)})}), object({kind: one('track'), track: handle}))
+const checkResolveResult = any(
+  object({kind: one('candidates'), items: array(checkResolveCandidate, 50, 1)}),
+  object({kind: one('unavailable')}),
+  any(object({kind: one('source'), source: object({provider: one('bilibili'), videoId: videoId}, {partId: partId, part: integer(1, 1000000)})}), object({kind: one('track'), track: handle}))
+)
+const checkPlayListRequest = object({snapshot: handle, sourceEntryId: handle})
+const checkQueuePosition = object({queueId: handle, revision: handle}, {current: handle})
+const checkQueueEntry = any(
+  object({queueEntryId: handle, sourceEntryId: handle, title: text(512, 1), bindingVersion: integer(0, 9007199254740991), status: one('pending', 'resolving', 'unavailable')}, {artists: array(text(200, 1), 48, 0), album: text(512, 1), artwork: handle, durationMs: integer(0, 9007199254740991), subtitle: text(512, 1)}),
+  object({queueEntryId: handle, sourceEntryId: handle, title: text(512, 1), bindingVersion: integer(0, 9007199254740991), status: one('ready'), track: handle}, {artists: array(text(200, 1), 48, 0), album: text(512, 1), artwork: handle, durationMs: integer(0, 9007199254740991), subtitle: text(512, 1)})
+)
+const checkQueueEntries = object({queueId: handle, revision: handle, items: array(checkQueueEntry, 200, 0)}, {current: handle, next: handle})
+const checkQueueEntryEdit = any(
+  object({kind: one('addList'), snapshot: handle, where: any(one('next', 'last'), integer(0, 9007199254740991))}),
+  object({kind: one('moveEntry'), queueEntryId: handle, where: any(one('next', 'last'), integer(0, 9007199254740991))}),
+  object({kind: one('removeEntries'), entryIds: array(handle, 2000, 1)})
+)
+const checkStackProps = object({}, {direction: one('row', 'column'), gap: one('none', 'small', 'medium', 'large'), padding: one('none', 'small', 'medium', 'large')})
+const checkGridProps = object({columns: integer(1, 12)}, {gap: one('none', 'small', 'medium', 'large')})
+const checkTextProps = object({value: text(4096, 0)}, {tone: one('primary', 'secondary', 'accent', 'danger'), lines: integer(1, 8)})
+const checkButtonProps = object({label: text(512, 1)}, {icon: checkIconReference, disabled: bool, tone: one('primary', 'secondary', 'accent', 'danger')})
+const checkInputProps = object({label: text(512, 1), value: text(4096, 0)}, {placeholder: text(512, 1), disabled: bool})
+const checkTabsProps = object({items: array(object({id: localId, label: text(512, 1)}), 32, 1), selected: localId})
+const checkSkeletonProps = object({variant: one('list', 'detail', 'grid')}, {rows: integer(1, 20)})
+const checkArtworkProps = object({artwork: handle, label: text(512, 1)}, {shape: one('cover', 'avatar')})
+const checkTrackRowProps = object({snapshot: handle, sourceEntryId: handle}, {rank: integer(0, 9007199254740991)})
+const checkTrackListProps = object({snapshot: handle}, {ranked: bool})
+const checkVideoPickerProps = object({snapshot: handle, sourceEntryId: handle})
+const checkMenuProps = object({label: text(512, 1), items: array(object({id: localId, label: text(512, 1)}, {icon: checkIconReference, disabled: bool}), 32, 1)})
+const checkStatusProps = object({state: one('loading', 'empty', 'error', 'stale', 'ready')}, {message: text(512, 1)})
+const checkStandardNode = any(
+  object({component: one('Stack'), props: checkStackProps}),
+  object({component: one('Grid'), props: checkGridProps}),
+  object({component: one('Text'), props: checkTextProps}),
+  object({component: one('Button'), props: checkButtonProps}),
+  object({component: one('Input'), props: checkInputProps}),
+  object({component: one('Tabs'), props: checkTabsProps}),
+  object({component: one('Skeleton'), props: checkSkeletonProps}),
+  object({component: one('Artwork'), props: checkArtworkProps}),
+  object({component: one('TrackRow'), props: checkTrackRowProps}),
+  object({component: one('TrackList'), props: checkTrackListProps}),
+  object({component: one('VideoPicker'), props: checkVideoPickerProps}),
+  object({component: one('Menu'), props: checkMenuProps}),
+  object({component: one('Status'), props: checkStatusProps})
+)
+const checkStandardChange = any(
+  object({kind: one('create'), node: integer(1, 2147483647), value: checkStandardNode}),
+  object({kind: one('insert'), parent: integer(0, 2147483647), node: integer(1, 2147483647), index: integer(0, 4096)}),
+  object({kind: one('move'), parent: integer(0, 2147483647), node: integer(1, 2147483647), index: integer(0, 4096)}),
+  object({kind: one('remove'), node: integer(1, 2147483647)}),
+  object({kind: one('text'), node: integer(1, 2147483647), value: text(4096, 0)}),
+  object({kind: one('update'), node: integer(1, 2147483647), value: checkStandardNode}),
+  object({kind: one('listen'), node: integer(1, 2147483647), event: localId, action: handle}),
+  object({kind: one('unlisten'), node: integer(1, 2147483647), event: localId})
+)
+const checkStandardBatch = object({page: handle, sequence: integer(0, 9007199254740991), revision: handle, baseRevision: handle, changes: array(checkStandardChange, 4096, 1)})
+const checkStandardReply = any(object({kind: one('ack'), page: handle, sequence: integer(0, 9007199254740991), revision: handle}), object({kind: one('resync'), page: handle, sequence: integer(0, 9007199254740991), revision: handle}))
+const protocolChecks = {
+  IconReference: checkIconReference,
+  IconDeclaration: checkIconDeclaration,
+  ViewDeclaration: checkViewDeclaration,
+  BrowseRequest: checkBrowseRequest,
+  ContentPlayback: checkContentPlayback,
+  ContentEntry: checkContentEntry,
+  BrowseResult: checkBrowseResult,
+  ResolveRequest: checkResolveRequest,
+  ResolveCandidate: checkResolveCandidate,
+  ResolveResult: checkResolveResult,
+  PlayListRequest: checkPlayListRequest,
+  QueuePosition: checkQueuePosition,
+  QueueEntry: checkQueueEntry,
+  QueueEntries: checkQueueEntries,
+  QueueEntryEdit: checkQueueEntryEdit,
+  StackProps: checkStackProps,
+  GridProps: checkGridProps,
+  TextProps: checkTextProps,
+  ButtonProps: checkButtonProps,
+  InputProps: checkInputProps,
+  TabsProps: checkTabsProps,
+  SkeletonProps: checkSkeletonProps,
+  ArtworkProps: checkArtworkProps,
+  TrackRowProps: checkTrackRowProps,
+  TrackListProps: checkTrackListProps,
+  VideoPickerProps: checkVideoPickerProps,
+  MenuProps: checkMenuProps,
+  StatusProps: checkStatusProps,
+  StandardNode: checkStandardNode,
+  StandardChange: checkStandardChange,
+  StandardBatch: checkStandardBatch,
+  StandardReply: checkStandardReply
+}
+export const PROTOCOL_MIN_APP = '0.6.0'
+export const PROTOCOL_VERSIONS = Object.freeze({'bilimusic.content.browse': 1, 'bilimusic.content.resolve': 1, 'standard-ui': 1, 'player.queue-entries': 1})
+export const PROTOCOL_LIMITS = Object.freeze({'pageEntries': 200, 'batchBytes': 65536, 'unacknowledged': 4, 'nodes': 4096, 'depth': 32, 'icons': 64})
+export const STANDARD_COMPONENTS = Object.freeze({
+  'Stack': {'events': [], 'children': true},
+  'Grid': {'events': [], 'children': true},
+  'Text': {'events': [], 'children': false},
+  'Button': {'events': ['press'], 'children': false},
+  'Input': {'events': ['input', 'submit'], 'children': false},
+  'Tabs': {'events': ['change'], 'children': false},
+  'Skeleton': {'events': [], 'children': false},
+  'Artwork': {'events': [], 'children': false},
+  'TrackRow': {'events': ['press', 'menu', 'selectVideo'], 'children': false, 'capability': 'bilimusic.content.browse'},
+  'TrackList': {'events': ['range', 'press', 'menu', 'selectVideo'], 'children': false, 'capability': 'bilimusic.content.browse'},
+  'VideoPicker': {'events': ['select', 'cancel'], 'children': false, 'capability': 'catalog.search'},
+  'Menu': {'events': ['select'], 'children': false},
+  'Status': {'events': ['retry', 'refresh'], 'children': false}
+})
+// </generated-contracts>
+// QuickJS has no browser TextEncoder. Measure the JSON actually sent over
+// the bridge, including escaped control characters and multi-byte glyphs.
+function batchWithinLimit(value) {
+  let length = 0
+  for (const char of JSON.stringify(value)) {
+    const point = char.codePointAt(0)
+    if (point < 128) length++
+    else if (point < 2048) length += 2
+    else if (point < 65536) length += 3
+    else length += 4
+    if (length > PROTOCOL_LIMITS.batchBytes) return false
+  }
+  return true
+}
+function validatePageOrder(page) {
+  if (page.total !== undefined && page.items.length > page.total) throw new PluginError('invalid_argument', 'Content page exceeds the declared total', {field: 'total'})
+  if (!unique(page.items.map(item => item.sourceEntryId))) throw new PluginError('invalid_argument', 'Duplicate entry in content page', {field: 'sourceEntryId'})
+}
+export function validateProtocolPayload(kind, value) {
+  if (!own(protocolChecks, kind) || !protocolChecks[kind](value)) throw new PluginError('invalid_argument', 'Invalid protocol payload', {field: kind})
+  if (kind === 'StandardBatch' && !batchWithinLimit(value)) throw new PluginError('limit_exceeded', 'Standard UI batch exceeds the byte budget', {field: kind})
+  if (kind === 'BrowseResult') validatePageOrder(value)
+  return value
+}
 const source = object({provider: boundName}, {videoId: handle, partId: handle, part: integer(1)})
 const collection = object({provider: boundName, kind: one('season', 'series'), creatorId: handle, collectionId: handle})
-const song = object({title: text(), artists: array(text(), 48)}, {album: text(), durationMs: timestamp})
+const song = object({title: text(), artists: array(text(), MUSIC_LIMITS.artists)}, {album: text(), durationMs: timestamp})
 const word = object({startMs: timestamp, endMs: timestamp, text: text(4096, 0)})
 const lyric = object({startMs: timestamp, text: text(16_384, 0)}, {endMs: timestamp, translation: text(16_384, 0), romanization: text(16_384, 0), words: array(word, 512)})
 const chapter = object({startMs: timestamp, title: text(160)})
@@ -88,7 +285,7 @@ const target = alternatives('kind', {
 })
 const playerModes = ['ordered', 'repeat', 'single', 'shuffle']
 const action = alternatives('kind', {
-  play: object({kind: one('play'), tracks: array(handle, 2_000, 1)}, {startAt: integer(), collection: handle, enrich: array(object(enrichFields, {kind: one('track.enrich')}), 2_000)}),
+  play: object({kind: one('play'), tracks: array(handle, MUSIC_LIMITS.tracks, 1)}, {startAt: integer(), collection: handle, enrich: array(object(enrichFields, {kind: one('track.enrich')}), MUSIC_LIMITS.tracks)}),
   resume: object({kind: one('resume')}),
   pause: object({kind: one('pause')}),
   seek: object({kind: one('seek'), positionMs: timestamp}),
@@ -98,28 +295,33 @@ const action = alternatives('kind', {
   setMode: object({kind: one('setMode'), mode: one(...playerModes)})
 })
 const queueEdit = alternatives('kind', {
-  add: object({kind: one('add'), tracks: array(handle, 2_000, 1)}, {where: any(one('next', 'last'), integer()), enrich: array(object(enrichFields), 2_000)}),
-  remove: object({kind: one('remove'), entryIds: array(handle, 2_000, 1)}),
-  reorder: object({kind: one('reorder'), entryIds: array(handle, 10_000)}),
+  add: object({kind: one('add'), tracks: array(handle, MUSIC_LIMITS.tracks, 1)}, {where: any(one('next', 'last'), integer()), enrich: array(object(enrichFields), MUSIC_LIMITS.tracks)}),
+  remove: object({kind: one('remove'), entryIds: array(handle, MUSIC_LIMITS.tracks, 1)}),
+  reorder: object({kind: one('reorder'), entryIds: array(handle, MUSIC_LIMITS.reorder)}),
   clear: object({kind: one('clear')})
 })
 const libraryAction = alternatives('kind', {
-  'playlist.create': object({kind: one('playlist.create'), name: text(160), mode: one('local', 'linked')}, {tracks: array(handle, 2_000)}),
+  'playlist.create': object({kind: one('playlist.create'), name: text(160), mode: one('local', 'linked')}, {tracks: array(handle, MUSIC_LIMITS.tracks)}),
   'playlist.rename': object({kind: one('playlist.rename'), playlist: handle, revision: handle, name: text(160)}),
   'playlist.delete': object({kind: one('playlist.delete'), playlist: handle, revision: handle}),
-  'playlist.add': object({kind: one('playlist.add'), playlist: handle, revision: handle, tracks: array(handle, 2_000, 1)}, {position: integer()}),
-  'playlist.remove': object({kind: one('playlist.remove'), playlist: handle, revision: handle, tracks: array(handle, 2_000, 1)}),
-  'playlist.reorder': object({kind: one('playlist.reorder'), playlist: handle, revision: handle, tracks: array(handle, 10_000)}),
+  'playlist.add': object({kind: one('playlist.add'), playlist: handle, revision: handle, tracks: array(handle, MUSIC_LIMITS.tracks, 1)}, {position: integer()}),
+  'playlist.remove': object({kind: one('playlist.remove'), playlist: handle, revision: handle, tracks: array(handle, MUSIC_LIMITS.tracks, 1)}),
+  'playlist.reorder': object({kind: one('playlist.reorder'), playlist: handle, revision: handle, tracks: array(handle, MUSIC_LIMITS.reorder)}),
   'collection.bookmark': object({kind: one('collection.bookmark'), target: any(handle, source), enabled: bool}),
   'track.favorite': object({kind: one('track.favorite'), track: handle, enabled: bool}, {revision: handle}),
   'history.remove': object({kind: one('history.remove'), track: handle}, {revision: handle}),
   'track.metadata': object({kind: one('track.metadata'), track: handle, revision: handle, patch: object({}, {title: any(text(), one(null)), artist: any(text(), one(null)), album: any(text(), one(null)), artwork: any(handle, one(null))})}),
-  'track.lyrics': object({kind: one('track.lyrics'), track: handle, revision: handle, change: alternatives('kind', {
-    select: object({kind: one('select'), candidate: handle}),
-    replace: object({kind: one('replace'), lines: array(lyric, 10_000)}),
-    offset: object({kind: one('offset'), offsetMs: integer(-86_400_000, 86_400_000)}),
-    clear: object({kind: one('clear')})
-  })}),
+  'track.lyrics': object({
+    kind: one('track.lyrics'),
+    track: handle,
+    revision: handle,
+    change: alternatives('kind', {
+      select: object({kind: one('select'), candidate: handle}),
+      replace: object({kind: one('replace'), lines: array(lyric, 10_000)}),
+      offset: object({kind: one('offset'), offsetMs: integer(-86_400_000, 86_400_000)}),
+      clear: object({kind: one('clear')})
+    })
+  }),
   'track.enrich': object({kind: one('track.enrich'), ...enrichFields}, {skipIfChanged: bool})
 })
 const slotStatus = one('loading', 'ready', 'empty', 'stale', 'error')
@@ -129,23 +331,30 @@ const rankRow = object({id: handle, title: text(512)}, {subtitle: text(512), art
 const rankedList = object({status: slotStatus, rows: array(rankRow, 200)}, {message: text(1_024), layout: object({}, {maxColumns: one(1, 2), initialVisibleRows: integer(1, 200), span: one('auto', 'full')}), retry: slotAction, more: slotAction})
 const httpMethod = one('GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS')
 const providerContract = object({contract: boundName, version: integer(1, 65535)}, {id: localId})
-
-const lyricSearchMatch = object({id: integer(1), title: text(512), artist: text(512, 0)}, {
-  album: text(512, 0), durationMs: timestamp, plain: text(16_384), synced: text(16_384),
-  translation: text(16_384), romanization: text(16_384)
-})
-const lyricSearchResults = array(value => lyricSearchMatch(value) && Boolean(value.synced || value.plain), 12)
-
+const lyricSearchMatch = object(
+  {id: integer(1), title: text(512), artist: text(512, 0)},
+  {
+    album: text(512, 0),
+    durationMs: timestamp,
+    plain: text(16_384),
+    synced: text(16_384),
+    translation: text(16_384),
+    romanization: text(16_384)
+  }
+)
+const lyricSearchResults = array(value => {
+  const item = value
+  return lyricSearchMatch(item) && Boolean(item.synced || item.plain)
+}, 12)
 export function validateLyricsSearchResult(value) {
-  if (!lyricSearchResults(value) || !unique(value.map(item => item.id))) {
+  const items = value
+  if (!lyricSearchResults(items) || !unique(items.map(item => item.id))) {
     throw new PluginError('invalid_argument', '插件返回的歌词格式无效')
   }
-  return value
+  return items
 }
-
 const define = (permission, required = [], optional = [], local = false) => Object.freeze({permission, required: Object.freeze(required), optional: Object.freeze(optional), local})
-const owned = define.bind(null, undefined)
-
+const owned = (required = [], optional = [], local = false) => define(undefined, required, optional, local)
 export const METHODS = Object.freeze({
   'host.getInfo': owned(),
   'host.requestPermission': owned([boundName]),
@@ -161,6 +370,7 @@ export const METHODS = Object.freeze({
   'workspace.open': owned([target]),
   'workspace.showActions': owned([object({target}, {actions: array(one('open', 'openCollection', 'play', 'queue', 'playlist', 'bookmark', 'download'), 7)})]),
   'workspace.notify': define('workspace.notify', [object({severity: one('info', 'warning', 'error', 'success'), message: text(1_024)}, {command: localId})]),
+  'notifications.send': define('notifications.send', [object({title: text(160)}, {body: text(1_024, 0)})]),
   'workspace.prompt': owned([object({kind: one('confirm', 'select', 'input', 'progress'), title: text(160), detail: text(2_048, 0)}, {options: record(json)})]),
   'workspace.updateProgress': owned([handle, object({}, {completed: integer(), total: integer(), message: text(1_024, 0), done: bool})]),
   'workspace.getAppearance': owned(),
@@ -171,13 +381,17 @@ export const METHODS = Object.freeze({
   'diagnostics.readOwn': owned([], [handle]),
   'player.getState': define('player.read'),
   'player.getQueue': define('player.read', [], [handle]),
+  'player.getQueueEntries': define('player.read', [], [handle]),
+  'player.playList': define('player.control', [checkPlayListRequest]),
   'player.run': define('player.control', [action]),
-  'player.editQueue': define('player.queue.write', [object({revision: handle, edit: queueEdit})]),
-  'catalog.search': define('catalog.search', [alternatives('kind', {
-    video: object({kind: one('video'), query: text()}, {cursor: handle, provider: boundName}),
-    recording: object({kind: one('recording'), query: song}, {cursor: handle, provider: boundName}),
-    lyrics: object({kind: one('lyrics'), query: song}, {cursor: handle, provider: boundName})
-  })]),
+  'player.editQueue': define('player.queue.write', [object({revision: handle, edit: any(queueEdit, checkQueueEntryEdit)})]),
+  'catalog.search': define('catalog.search', [
+    alternatives('kind', {
+      video: object({kind: one('video'), query: text()}, {cursor: handle, provider: boundName}),
+      recording: object({kind: one('recording'), query: song}, {cursor: handle, provider: boundName}),
+      lyrics: object({kind: one('lyrics'), query: song}, {cursor: handle, provider: boundName})
+    })
+  ]),
   'catalog.resolve': define('catalog.search', [any(object({candidate: handle}), object({url: text(8_192)}), object({source}))]),
   'catalog.readCollection': define('catalog.search', [any(handle, collection)], [handle]),
   'catalog.matchExternal': define('catalog.search', [song], [object({}, {origin: object({provider: boundName, recordId: handle}, {connection: handle}), candidate: handle})]),
@@ -190,25 +404,34 @@ export const METHODS = Object.freeze({
   'lyrics.read': define('lyrics.read', [handle]),
   'chapters.readCurrent': define('chapters.read'),
   'chapters.commit': define('chapters.write', [object({editToken: handle, entries: any(array(chapter, 200, 1), one(null))})]),
-  'statistics.query': define('statistics.read', [value => statisticsInput(value) && value.startMs < value.endMs]),
+  'statistics.query': define('statistics.read', [
+    value => {
+      const input = value
+      return statisticsInput(input) && input.startMs < input.endMs
+    }
+  ]),
   'downloads.list': define('downloads.read', [], [object({}, {cursor: handle, status: one('pending', 'downloading', 'completed', 'failed', 'missing')})]),
-  'downloads.request': define('downloads.request', [object({target: any(object({tracks: array(handle, 200, 1)}), object({video: source}))})]),
-  'downloads.manage': define('downloads.manage', [object({action: one('retry', 'remove'), items: array(handle, 200, 1)})]),
+  'downloads.request': define('downloads.request', [object({target: any(object({tracks: array(handle, MUSIC_LIMITS.downloads, 1)}), object({video: source}))})]),
+  'downloads.manage': define('downloads.manage', [object({action: one('retry', 'remove'), items: array(handle, MUSIC_LIMITS.downloads, 1)})]),
   'files.pick': owned([object({mode: one('open', 'save')}, {types: array(text(128), 48), multiple: bool, suggestedName: text(256)})]),
   'files.read': define('files.read', [handle], [object({}, {offset: integer(), length: integer(1, FILE_CHUNK_BYTES)})]),
   'files.write': define('files.write', [handle, bytes], [object({}, {offset: integer(), commit: bool})]),
   'files.release': owned([handle]),
   'clipboard.read': define('clipboard.read', [object({type: one('text', 'image')})]),
-  'clipboard.write': define('clipboard.write', [alternatives('type', {
-    text: object({type: one('text'), value: text(1_024 * 1024, 0)}),
-    image: object({type: one('image'), value: bytes})
-  })]),
+  'clipboard.write': define('clipboard.write', [
+    alternatives('type', {
+      text: object({type: one('text'), value: text(1_024 * 1024, 0)}),
+      image: object({type: one('image'), value: bytes})
+    })
+  ]),
   'audio.probe': define('audio.decode', [object({file: handle})]),
-  'audio.sample': owned([alternatives('source', {
-    microphone: object({source: one('microphone'), durationMs: integer(1, 60_000)}),
-    current: object({source: one('current'), durationMs: integer(1, 60_000)}, {startMs: timestamp}),
-    file: object({source: one('file'), file: handle, durationMs: integer(1, 60_000)}, {startMs: timestamp})
-  })]),
+  'audio.sample': owned([
+    alternatives('source', {
+      microphone: object({source: one('microphone'), durationMs: integer(1, 60_000)}),
+      current: object({source: one('current'), durationMs: integer(1, 60_000)}, {startMs: timestamp}),
+      file: object({source: one('file'), file: handle, durationMs: integer(1, 60_000)}, {startMs: timestamp})
+    })
+  ]),
   'http.request': define('http.request', [object({url: text(8_192), method: httpMethod, responseType: one('json', 'text', 'bytes')}, {headers: record(text(4_096), 32), body: any(json, bytes)})]),
   'accounts.list': define('accounts.connect', [boundName]),
   'accounts.connect': define('accounts.connect', [boundName]),
@@ -224,7 +447,62 @@ export const METHODS = Object.freeze({
   'extensions.list': define('extensions.call', [boundName]),
   'extensions.call': define('extensions.call', [object({provider: pluginId, contract: boundName, version: integer(1, 65535), method: boundName, input: json}, {id: localId})])
 })
-
+const enrichmentGrants = path => [
+  {permission: 'metadata.write', path, values: ['metadata']},
+  {permission: 'lyrics.write', path, values: ['lyrics']}
+]
+const permissionRules = {
+  'views.referenceArtwork': [{permission: 'views.open'}],
+  'workspace.open': [{permission: 'workspace.external', path: 'kind', values: ['external']}],
+  'files.pick': [
+    {permission: 'files.read', path: 'mode', values: ['open']},
+    {permission: 'files.write', path: 'mode', values: ['save']}
+  ],
+  'audio.sample': [
+    {permission: 'audio.capture', path: 'source', values: ['microphone']},
+    {permission: 'audio.current', path: 'source', values: ['current']},
+    {permission: 'audio.decode', path: 'source', values: ['file']}
+  ],
+  'downloads.request': [{permission: 'catalog.search', path: 'target.video'}],
+  'player.run': enrichmentGrants('enrich.fields'),
+  'player.editQueue': enrichmentGrants('edit.enrich.fields'),
+  'library.commit': [
+    {permission: 'library.write', path: 'actions.kind', values: ['playlist.create', 'playlist.rename', 'playlist.delete', 'playlist.add', 'playlist.remove', 'playlist.reorder', 'collection.bookmark', 'track.favorite', 'history.remove']},
+    {permission: 'metadata.write', path: 'actions.kind', values: ['track.metadata']},
+    {permission: 'lyrics.write', path: 'actions.kind', values: ['track.lyrics']},
+    ...enrichmentGrants('actions.fields')
+  ]
+}
+for (const rules of Object.values(permissionRules)) {
+  for (const rule of rules) {
+    if (rule.values) Object.freeze(rule.values)
+    Object.freeze(rule)
+  }
+  Object.freeze(rules)
+}
+export const PARAMETER_LEVEL_PERMISSIONS = Object.freeze(permissionRules)
+function matchesPermission(input, rule) {
+  let values = [input]
+  for (const key of rule.path?.split('.') ?? []) {
+    values = values.flatMap(value => {
+      if (!plain(value) || !own(value, key)) return []
+      const field = value[key]
+      return Array.isArray(field) ? field : [field]
+    })
+  }
+  return values.some(value => !rule.values || (typeof value === 'string' && rule.values.includes(value)))
+}
+// This is the grant set for validated input. Resource ownership, scopes,
+// user gestures and choices made in a host dialog are checked at use time.
+export function permissionsForCall(method, args) {
+  const required = new Set()
+  const base = METHODS[method]?.permission
+  if (base) required.add(base)
+  for (const rule of PARAMETER_LEVEL_PERMISSIONS[method] ?? []) {
+    if (matchesPermission(args[0], rule)) required.add(rule.permission)
+  }
+  return [...required]
+}
 export const EVENTS = Object.freeze({
   'host.permissionChanged': undefined,
   'workspace.appearanceChanged': undefined,
@@ -245,14 +523,16 @@ export const EVENTS = Object.freeze({
   'tasks.changed': 'tasks.background',
   'extensions.providersChanged': 'extensions.call'
 })
-
-export const PERMISSIONS = Object.freeze([
-  ...new Set([
-    ...Object.values(METHODS).map(method => method.permission).filter(Boolean),
-    'workspace.external', 'library.write', 'metadata.write', 'lyrics.write', 'audio.capture', 'audio.current'
-  ])
-].sort())
-
+export const PERMISSIONS = Object.freeze(
+  [
+    ...new Set([
+      ...Object.values(METHODS)
+        .map(method => method.permission)
+        .filter(Boolean),
+      ...Object.values(PARAMETER_LEVEL_PERMISSIONS).flatMap(rules => rules.map(rule => rule.permission))
+    ])
+  ].sort()
+)
 export function validateArgs(method, args) {
   const definition = own(METHODS, method) ? METHODS[method] : undefined
   if (!definition) throw new PluginError('unsupported', 'Unknown plugin SDK method')
@@ -260,28 +540,32 @@ export function validateArgs(method, args) {
   if (!Array.isArray(args) || args.length < count || args.length > count + definition.optional.length) {
     throw new PluginError('invalid_argument', 'Invalid number of SDK arguments')
   }
-  const invalidIndex = args.findIndex((arg, index) => index < count
-    ? !definition.required[index](arg)
-    : arg !== null && arg !== undefined && !definition.optional[index - count](arg))
+  const invalidIndex = args.findIndex((arg, index) => (index < count ? !definition.required[index](arg) : arg !== null && arg !== undefined && !definition.optional[index - count](arg)))
   if (invalidIndex >= 0) throw new PluginError('invalid_argument', 'Invalid SDK argument', {field: String(invalidIndex)})
 }
-
 const windowsDevice = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i
-
 export function isPackagePath(value) {
   if (typeof value !== 'string' || value.length === 0 || value.length > 240 || !/^[A-Za-z0-9._/-]+$/.test(value)) return false
   const parts = value.split('/')
   return parts.every(part => part.length > 0 && part.length <= 120 && !part.startsWith('.') && !part.endsWith('.') && !windowsDevice.test(part))
 }
-
 const resource = value => isPackagePath(value) && /^(?:assets|views|themes)\//.test(value)
-const code = value => isPackagePath(value) && /^code\/.+\.js$/.test(value)
+const code = uiPath
 const unique = values => new Set(values).size === values.length
 const platform = one(...PLUGIN_PLATFORMS)
 const platformList = value => array(platform, PLUGIN_PLATFORMS.length, 1)(value) && unique(value)
-const origin = value => typeof value === 'string' && /^https:\/\/[A-Za-z0-9.-]+(?::[1-9]\d{0,4})?$/.test(value)
+const authorityHost = /^[A-Za-z0-9.-]+$/
+const authorityPort = /^[1-9]\d{0,4}$/
+const origin = value => {
+  if (typeof value !== 'string' || !value.startsWith('https://')) return false
+  const authority = value.slice('https://'.length)
+  const separator = authority.indexOf(':')
+  if (separator < 0) return authorityHost.test(authority)
+  return authorityHost.test(authority.slice(0, separator)) && authorityPort.test(authority.slice(separator + 1))
+}
 const range = object({origin, pathPrefix: value => typeof value === 'string' && value.startsWith('/') && !/[?#\\]/.test(value) && value === value.trim(), methods: array(httpMethod, 7, 1)})
 const permissionScopes = {
+  'views.open': object({}, {renderers: array(one('standard', 'webview'), 2, 1)}),
   'http.request': object({allow: array(range, 64, 1)}),
   'accounts.connect': object({providers: array(boundName, 64, 1)}),
   'accounts.request': object({routes: array(boundName, 64, 1)}),
@@ -312,11 +596,12 @@ const scopeKeys = {
 }
 const permission = value => {
   if (!object({name: one(...PERMISSIONS)}, {required: bool, platforms: platformList, scope: plain})(value)) return false
-  if (!value.scope) return !scopeRequired.has(value.name)
-  const checkScope = permissionScopes[value.name]
-  if (checkScope) return checkScope(value.scope)
-  return Object.keys(value.scope).every(key => (scopeKeys[value.name] || []).includes(key) &&
-    (key === 'maxDurationMs' ? integer(1, 60_000)(value.scope[key]) : array(text(128), 64, 1)(value.scope[key])))
+  const item = value
+  if (!item.scope) return !scopeRequired.has(item.name)
+  const checkScope = permissionScopes[item.name]
+  if (checkScope) return checkScope(item.scope)
+  const scope = item.scope
+  return Object.keys(scope).every(key => (scopeKeys[item.name] || []).includes(key) && (key === 'maxDurationMs' ? integer(1, 60_000)(scope[key]) : array(text(128), 64, 1)(scope[key])))
 }
 const placement = one('commandPalette', 'player.toolbar', 'track.context', 'playlist.context', 'plugin.tools')
 const titled = {id: localId, title: text(160)}
@@ -329,77 +614,179 @@ const settingField = alternatives('type', {
   integer: object({...settingIdentity, type: one('integer'), min: integer(-Number.MAX_SAFE_INTEGER), max: integer(-Number.MAX_SAFE_INTEGER), default: integer(-Number.MAX_SAFE_INTEGER)}),
   string: object({...settingIdentity, type: one('string'), maxLength: integer(1, 16_384), default: text(16_384, 0)})
 })
-const contributions = object({}, {
-  commands: array(object(titled, {description: text(1_024), icon: resource, shortcut: text(64), placements: array(placement, 5)}), 100),
-  views: array(object({...titled, entry: value => resource(value) && /^views\/.+\.html$/.test(value), presentation: one('page', 'panel', 'dialog')}), 50),
-  slots: array(object({...titled, placement: one('explore.cards', 'explore.rankings'), template: one('card', 'rankedList')}, {command: localId, tabLabel: shortTabLabel}), 50),
-  settings: array(object({...titled, type: one('boolean', 'number', 'string', 'enum'), default: json}, {description: text(1_024), min: number(-1e12, 1e12), max: number(-1e12, 1e12), maxLength: integer(1, 16_384), options: array(text(256), 200, 1)}), 200),
-  providers: array(object({...titled, title: value => text(160)(value) && /\P{White_Space}/u.test(value), contract: boundName, version: integer(1, 65535)}), 50, 1),
-  configuration: object({settingsVersion: integer(1, 0xffff_ffff), fields: array(settingField, 200, 1)}),
-  iconThemes: array(object({...titled, entry: value => isPackagePath(value) && /^(?:themes|icons)\//.test(value) && value.endsWith('.json')}), 25),
-  themes: array(object({...titled, entry: value => resource(value) && value.endsWith('.json')}), 25),
-  activationEvents: array(activation, 4),
-  deviceLayout: object({safeArea: object({title: value => text(160)(value) && /\P{White_Space}/u.test(value)})})
-})
+const contributions = object(
+  {},
+  {
+    commands: array(object(titled, {description: text(1_024), icon: resource, shortcut: text(64), placements: array(placement, 5)}), 100),
+    views: array(checkViewDeclaration, 50),
+    icons: array(checkIconDeclaration, PROTOCOL_LIMITS.icons, 1),
+    slots: array(object({...titled, placement: one('explore.cards', 'explore.rankings'), template: one('card', 'rankedList')}, {command: localId, tabLabel: shortTabLabel, icon: checkIconReference}), 50),
+    settings: array(object({...titled, type: one('boolean', 'number', 'string', 'enum'), default: json}, {description: text(1_024), min: number(-1e12, 1e12), max: number(-1e12, 1e12), maxLength: integer(1, 16_384), options: array(text(256), 200, 1)}), 200),
+    providers: array(object({...titled, title: value => text(160)(value) && /\P{White_Space}/u.test(value), contract: boundName, version: integer(1, 65535)}), 50, 1),
+    configuration: object({settingsVersion: integer(1, 0xffff_ffff), fields: array(settingField, 200, 1)}),
+    iconThemes: array(object({...titled, entry: value => isPackagePath(value) && /^(?:themes|icons)\//.test(value) && value.endsWith('.json')}), 25),
+    themes: array(object({...titled, entry: value => resource(value) && value.endsWith('.json')}), 25),
+    activationEvents: array(activation, 4),
+    deviceLayout: object({safeArea: object({title: value => text(160)(value) && /\P{White_Space}/u.test(value)})})
+  }
+)
 const dependencyComponent = /^(?:0|[1-9]\d{0,8}|[*xX])$/
 function dependencyVersion(value) {
-  const parts = value.trim().replace(/^(?:[<>]=?|[=~^])/, '').trim().split('.')
+  const parts = value
+    .trim()
+    .replace(/^(?:[<>]=?|[=~^])/, '')
+    .trim()
+    .split('.')
   return parts.length <= 3 && parts.every(part => part.trim() === part && dependencyComponent.test(part))
 }
 const dependencyRequirement = value => typeof value === 'string' && value.length <= 160 && value.split(',').every(dependencyVersion)
 const dependencies = array(object({id: pluginId, range: dependencyRequirement}, {optional: bool, platforms: platformList}), 24)
-
-const manifestShape = object({
-  format: one(PACKAGE_FORMAT), id: pluginId, version, hostApiVersion: one(1, HOST_API_VERSION),
-  minAppVersion: version, platforms: platformList, entry: any(one(null), code), permissions: array(permission, PERMISSIONS.length)
-}, {contributes: contributions, dependencies, minWebView: plain})
-
-export function validateManifest(manifest) {
-  if (!manifestShape(manifest)) throw new PluginError('invalid_argument', 'Invalid plugin manifest')
-  const {entry, platforms, permissions, contributes = {}} = manifest
-  if (manifest.minWebView !== undefined && (!contributes.views?.length || !validMinimumWebView(manifest.minWebView, platforms, permissions))) {
+const manifestShape = object(
+  {
+    format: one(PACKAGE_FORMAT),
+    id: pluginId,
+    version,
+    hostApiVersion: one(1, HOST_API_VERSION),
+    minAppVersion: version,
+    platforms: platformList,
+    entry: any(one(null), code),
+    permissions: array(permission, PERMISSIONS.length)
+  },
+  {contributes: contributions, dependencies, minWebView: plain}
+)
+const contributionSections = contributes => [contributes.commands, contributes.views, contributes.slots, contributes.settings, contributes.themes, contributes.providers, contributes.iconThemes, contributes.icons]
+function assertWebViewRequirement(manifest, platforms, permissions, contributes) {
+  if (manifest.minWebView !== undefined && (!contributes.views?.some(view => view.renderer !== 'standard') || !validMinimumWebView(manifest.minWebView, platforms, permissions))) {
     throw new PluginError('invalid_argument', 'WebView requirements require a declared page and matching platforms', {field: 'minWebView'})
   }
+}
+function assertUniquePermissionNames(permissions) {
   if (!unique(permissions.map(item => item.name))) throw new PluginError('invalid_argument', 'Duplicate manifest permission', {field: 'permissions'})
+}
+function assertPermissionPlatforms(permissions, platforms) {
   if (permissions.some(item => item.platforms?.some(platform => !platforms.includes(platform)))) {
     throw new PluginError('invalid_argument', 'Permission targets an undeclared platform', {field: 'permissions.platforms'})
   }
-  if (manifest.dependencies && (manifest.hostApiVersion !== 2 || !unique(manifest.dependencies.map(item => item.id))
-      || manifest.dependencies.some(item => item.id === manifest.id || item.platforms?.some(platform => !platforms.includes(platform))))) {
+}
+function assertDependencies(manifest, platforms) {
+  if (manifest.dependencies && (manifest.hostApiVersion !== 2 || !unique(manifest.dependencies.map(item => item.id)) || manifest.dependencies.some(item => item.id === manifest.id || item.platforms?.some(platform => !platforms.includes(platform))))) {
     throw new PluginError('invalid_argument', 'Invalid plugin dependencies', {field: 'dependencies'})
   }
-  if (contributes.deviceLayout) {
-    const [major, minor, patch] = manifest.minAppVersion.split('.').map(Number)
-    if (manifest.hostApiVersion !== 2 || (major === 0 && (minor < 5 || (minor === 5 && patch < 2))) ||
-        !platforms.some(platform => platform === 'android' || platform === 'harmony')) {
-      throw new PluginError('invalid_argument', 'Device layout requires SDK v2, app 0.5.2 and a supported platform', {field: 'contributes.deviceLayout'})
-    }
+}
+function assertDeviceLayout(manifest, platforms, contributes) {
+  if (!contributes.deviceLayout) return
+  const [major, minor, patch] = manifest.minAppVersion.split('.').map(Number)
+  if (manifest.hostApiVersion !== 2 || (major === 0 && (minor < 5 || (minor === 5 && patch < 2))) || !platforms.some(platform => platform === 'android' || platform === 'harmony')) {
+    throw new PluginError('invalid_argument', 'Device layout requires SDK v2, app 0.5.2 and a supported platform', {field: 'contributes.deviceLayout'})
   }
-  const sections = [contributes.commands, contributes.views, contributes.slots, contributes.settings, contributes.themes, contributes.providers, contributes.iconThemes]
-  if (sections.some(section => section && !unique(section.map(item => item.id)))) throw new PluginError('invalid_argument', 'Duplicate contribution ID', {field: 'contributes'})
+}
+function assertUniqueContributionIds(contributes) {
+  if (contributionSections(contributes).some(section => section && !unique(section.map(item => item.id)))) {
+    throw new PluginError('invalid_argument', 'Duplicate contribution ID', {field: 'contributes'})
+  }
+}
+function assertSlotContributions(contributes) {
   const commands = new Set(contributes.commands?.map(item => item.id))
-  if (contributes.slots?.some(slot => ((slot.placement === 'explore.cards') !== (slot.template === 'card')) || (slot.command && !commands.has(slot.command)) || (slot.tabLabel !== undefined && slot.template !== 'rankedList'))) {
+  if (
+    contributes.slots?.some(slot => {
+      const entry = slot
+      return (entry.placement === 'explore.cards') !== (entry.template === 'card') || (entry.command && !commands.has(entry.command)) || (entry.tabLabel !== undefined && entry.template !== 'rankedList')
+    })
+  ) {
     throw new PluginError('invalid_argument', 'Invalid slot placement, command, or tab label', {field: 'contributes.slots'})
   }
-  if (contributes.activationEvents && !unique(contributes.activationEvents)) throw new PluginError('invalid_argument', 'Duplicate activation event', {field: 'contributes.activationEvents'})
-  if (entry === null && (sections.slice(0, 3).some(section => section?.length) || contributes.activationEvents?.length)) {
+}
+function assertUniqueActivationEvents(contributes) {
+  if (contributes.activationEvents && !unique(contributes.activationEvents)) {
+    throw new PluginError('invalid_argument', 'Duplicate activation event', {field: 'contributes.activationEvents'})
+  }
+}
+function assertEntryForExecutableContributions(entry, contributes) {
+  if (
+    entry === null &&
+    (contributionSections(contributes)
+      .slice(0, 3)
+      .some(section => section?.length) ||
+      contributes.activationEvents?.length)
+  ) {
     throw new PluginError('invalid_argument', 'Executable contributions require a code entry', {field: 'entry'})
   }
-  if (contributes.settings?.some(setting => !validSettingDefault(setting))) throw new PluginError('invalid_argument', 'Invalid setting default or constraint', {field: 'contributes.settings'})
-  if (contributes.providers && (manifest.hostApiVersion !== 2 || entry === null
-      || !unique(contributes.providers.map(provider => `${provider.contract}@${provider.version}`)))) {
+}
+function assertSettingDefaults(contributes) {
+  if (contributes.settings?.some(setting => !validSettingDefault(setting))) {
+    throw new PluginError('invalid_argument', 'Invalid setting default or constraint', {field: 'contributes.settings'})
+  }
+}
+function assertProviders(manifest, entry, contributes) {
+  if (contributes.providers && (manifest.hostApiVersion !== 2 || entry === null || !unique(contributes.providers.map(provider => `${provider.contract}@${provider.version}`)))) {
     throw new PluginError('invalid_argument', 'Invalid provider declarations', {field: 'contributes.providers'})
   }
-  const fields = contributes.configuration?.fields
-  if (fields && (manifest.hostApiVersion !== 2 || !unique(fields.map(field => field.key)) || fields.some(field => {
-    if (field.type === 'enum') return !unique(field.values) || !field.values.includes(field.default)
-    if (field.type === 'integer') return field.default < field.min || field.default > field.max
-    return field.type === 'string' && field.default.length > field.maxLength
-  }))) throw new PluginError('invalid_argument', 'Invalid plugin configuration', {field: 'contributes.configuration'})
-  if (contributes.settings && manifest.hostApiVersion === 2) throw new PluginError('invalid_argument', 'Use contributes.configuration for SDK v2', {field: 'contributes.settings'})
-  return manifest
 }
-
+function assertViewRenderers(manifest, views) {
+  const renderers = manifest.permissions.find(permission => permission.name === 'views.open')?.scope?.renderers
+  const declared = new Set(views.map(view => view.renderer ?? 'webview'))
+  if (declared.has('standard') || renderers !== undefined) {
+    if (!Array.isArray(renderers) || renderers.length !== declared.size || ![...declared].every(renderer => renderers.includes(renderer))) throw new PluginError('invalid_argument', 'View renderer scope must match the declared pages', {field: 'permissions'})
+  }
+  return renderers !== undefined
+}
+function assertProtocolDeclarations(manifest, contributes) {
+  const {views = [], icons = [], slots = [], providers = []} = contributes
+  const iconRefs = [...views, ...slots].map(item => item.icon).filter(icon => icon !== undefined)
+  const contracts = providers.filter(provider => provider.contract === 'bilimusic.content.browse' || provider.contract === 'bilimusic.content.resolve')
+  const hasScope = assertViewRenderers(manifest, views)
+  if (!hasScope && !icons.length && !iconRefs.length && !contracts.length && !views.some(view => view.renderer || view.skeleton)) return
+  const [major, minor, patch] = manifest.minAppVersion.split('.').map(Number)
+  const [a, b, c] = PROTOCOL_MIN_APP.split('.').map(Number)
+  if (manifest.hostApiVersion !== 2 || major < a || (major === a && (minor < b || (minor === b && patch < c)))) {
+    throw new PluginError('invalid_argument', 'Extended contributions require host API v2 and app ' + PROTOCOL_MIN_APP, {field: 'minAppVersion'})
+  }
+  if (iconRefs.some(ref => ref.kind === 'plugin' && !icons.some(icon => icon.id === ref.id))) throw new PluginError('invalid_argument', 'Undeclared plugin icon', {field: 'contributes.icons'})
+  if (contracts.some(provider => provider.version !== PROTOCOL_VERSIONS[provider.contract])) throw new PluginError('invalid_argument', 'Unsupported content contract version', {field: 'contributes.providers'})
+  const registrations = new Set()
+  for (const view of views) {
+    if (view.renderer !== 'standard') continue
+    if (registrations.has(view.registration) || view.uiEntry === manifest.entry || !unique(view.components ?? []) || (view.fallback && !views.some(other => other.id === view.fallback && other.renderer !== 'standard'))) {
+      throw new PluginError('invalid_argument', 'Invalid standard view registration, components or fallback', {field: 'contributes.views'})
+    }
+    registrations.add(view.registration)
+  }
+}
+function assertConfiguration(manifest, contributes) {
+  const fields = contributes.configuration?.fields
+  if (
+    fields &&
+    (manifest.hostApiVersion !== 2 ||
+      !unique(fields.map(field => field.key)) ||
+      fields.some(field => {
+        const entry = field
+        if (entry.type === 'enum') return !unique(entry.values ?? []) || !(entry.values ?? []).includes(entry.default)
+        if (entry.type === 'integer') return entry.default < entry.min || entry.default > entry.max
+        return entry.type === 'string' && entry.default.length > entry.maxLength
+      }))
+  )
+    throw new PluginError('invalid_argument', 'Invalid plugin configuration', {field: 'contributes.configuration'})
+}
+export function validateManifest(manifest) {
+  if (!manifestShape(manifest)) throw new PluginError('invalid_argument', 'Invalid plugin manifest')
+  const typed = manifest
+  const {entry, platforms, permissions, contributes = {}} = typed
+  assertWebViewRequirement(typed, platforms, permissions, contributes)
+  assertUniquePermissionNames(permissions)
+  assertPermissionPlatforms(permissions, platforms)
+  assertDependencies(typed, platforms)
+  assertDeviceLayout(typed, platforms, contributes)
+  assertUniqueContributionIds(contributes)
+  assertSlotContributions(contributes)
+  assertUniqueActivationEvents(contributes)
+  assertEntryForExecutableContributions(entry, contributes)
+  assertSettingDefaults(contributes)
+  assertProviders(typed, entry, contributes)
+  assertConfiguration(typed, contributes)
+  assertProtocolDeclarations(typed, contributes)
+  if (contributes.settings && typed.hostApiVersion === 2) throw new PluginError('invalid_argument', 'Use contributes.configuration for SDK v2', {field: 'contributes.settings'})
+  return typed
+}
 function validSettingDefault(setting) {
   if (setting.type === 'enum') return Boolean(setting.options && unique(setting.options) && setting.options.includes(setting.default))
   if (typeof setting.default !== setting.type || setting.options) return false
@@ -407,14 +794,18 @@ function validSettingDefault(setting) {
   if (setting.min !== undefined || setting.max !== undefined) return false
   return setting.type === 'string' ? text(setting.maxLength ?? 16_384, 0)(setting.default) : setting.maxLength === undefined
 }
-
 export function manifestResources(manifest) {
   const {entry, contributes = {}} = manifest
-  return [...new Set([
-    entry,
-    ...((contributes.commands || []).map(item => item.icon)),
-    ...((contributes.views || []).map(item => item.entry)),
-    ...((contributes.themes || []).map(item => item.entry)),
-    ...((contributes.iconThemes || []).map(item => item.entry))
-  ].filter(Boolean))]
+  return [
+    ...new Set(
+      [
+        entry,
+        ...(contributes.commands || []).map(item => item.icon),
+        ...(contributes.views || []).map(item => (item.renderer === 'standard' ? item.uiEntry : item.entry)),
+        ...(contributes.icons || []).map(item => item.entry),
+        ...(contributes.themes || []).map(item => item.entry),
+        ...(contributes.iconThemes || []).map(item => item.entry)
+      ].filter(Boolean)
+    )
+  ]
 }

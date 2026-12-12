@@ -9,18 +9,28 @@ export const PLUGIN_VIEW_TARGETS = Object.freeze({
   car: 'chrome66',
   harmony: 'chrome114'
 })
-
-const versionPattern = /^[1-9]\d{0,8}(?:\.(?:0|[1-9]\d{0,8})){0,5}$/
-const validVersion = value => typeof value === 'string' && value.trim() === value && versionPattern.test(value)
-
+const versionComponent = /^[1-9]\d{0,8}$/
+const validVersion = value => {
+  if (typeof value !== 'string' || value.trim() !== value) return false
+  const parts = value.split('.')
+  return parts.length >= 1 && parts.length <= 6 && versionComponent.test(parts[0]) && parts.slice(1).every(part => part === '0' || versionComponent.test(part))
+}
 export function validMinimumWebView(requirements, platforms, permissions) {
   if (!requirements || typeof requirements !== 'object' || Array.isArray(requirements)) return false
   const entries = Object.entries(requirements)
-  return entries.length > 0 && entries.every(([platform, version]) =>
-    platforms.includes(platform) && validVersion(version)
-    && permissions.some(request => request?.name === 'views.open' && (!request.platforms || request.platforms.includes(platform))))
+  return (
+    entries.length > 0 &&
+    entries.every(
+      ([platform, version]) =>
+        platforms.includes(platform) &&
+        validVersion(version) &&
+        permissions.some(request => {
+          const item = request
+          return item?.name === 'views.open' && (!item.platforms || item.platforms.includes(platform))
+        })
+    )
+  )
 }
-
 export function meetsWebViewMinimum(actual, minimum) {
   if (minimum === undefined) return true
   if (!validVersion(actual) || !validVersion(minimum)) return false

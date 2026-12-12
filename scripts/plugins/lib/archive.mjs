@@ -1,5 +1,6 @@
 import {inflateRawSync} from 'node:zlib'
 import * as contract from './contract.mjs'
+import {RUNTIME_LIMITS} from './limits.mjs'
 import * as theme from './theme.mjs'
 
 const {isPackagePath, manifestResources, validateManifest} = contract
@@ -56,6 +57,24 @@ function verifyFiles(files) {
   check(bytes?.length > 0 && bytes.length <= LIMITS.manifest, 'Plugin manifest is missing or exceeds its limit')
   const manifest = validateManifest(JSON.parse(textDecoder.decode(bytes)))
   for (const name of manifestResources(manifest)) check(files.has(name), `Missing plugin package resource: ${name}`)
+  const code = new Set([manifest.entry].filter(Boolean))
+  for (const view of manifest.contributes?.views ?? []) {
+    if (view.renderer === 'standard') code.add(view.uiEntry)
+    else textDecoder.decode(files.get(view.entry))
+  }
+  for (const name of code) {
+    const bytes = files.get(name)
+    check(bytes.length && bytes.length <= RUNTIME_LIMITS.entrySourceBytes, 'Invalid plugin source size: ' + name)
+    textDecoder.decode(bytes)
+  }
+  const documents = new Map()
+  for (const icon of manifest.contributes?.icons ?? []) {
+    const bytes = files.get(icon.entry)
+    check(bytes.length <= ICON_THEME_LIMIT, 'Icon resource exceeds document limit: ' + icon.entry)
+    const doc = documents.get(icon.entry) ?? validateIconThemeDocument(JSON.parse(new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(bytes)), bytes.length)
+    documents.set(icon.entry, doc)
+    check(Object.hasOwn(doc.icons, icon.name), 'Unknown vector icon: ' + icon.name)
+  }
   for (const theme of manifest.contributes?.themes ?? []) {
     const source = files.get(theme.entry)
     check(source.length <= THEME_LIMITS.document, `Theme document exceeds its size limit: ${theme.entry}`)
