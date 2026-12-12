@@ -6,8 +6,8 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {test} from 'node:test'
 import {fileURLToPath} from 'node:url'
-import {buildCatalog, buildDesktopV4, createDesktopTrust, getPublicKeyBytes, verifyDesktopV4Distribution, verifyDistribution} from '../plugins/catalog.mjs'
-import {getPackagePath, validatePluginManifest} from '../plugins/schema.mjs'
+import {buildCatalog, buildDesktopV4, createDesktopTrust, getPublicKeyBytes, verifyDesktopV4Distribution, verifyDesktopV4Snapshot, verifyDistribution} from '../plugins/catalog.mjs'
+import {compareVersions, getPackagePath, validatePluginEntry, validatePluginManifest} from '../plugins/schema.mjs'
 
 import {buildPluginArchive} from '../plugins/lib/archive.mjs'
 
@@ -227,4 +227,54 @@ test('the PR check guards trusted metadata and historical packages and allows a 
   const example = join(plugins, 'authors', 'community.json')
   await writeFile(example, JSON.stringify({id: 'community', name: 'Community', description: 'Community maintainer'}))
   assert.match(verify(base, commit('community author')), /classification=new-plugin/)
+})
+
+test('V4 mirrors preserve compatible legacy and extended releases for the same plugin', async t => {
+  const {root, source, options, publicPath} = await workspace(t)
+  const {privateKey, publicKey} = generateKeyPairSync('ed25519')
+  const recoveryPrivateKey = join(root, 'recovery.pem')
+  const recoveryPublicKey = join(root, 'recovery.pub')
+  await writeFile(recoveryPrivateKey, privateKey.export({type: 'pkcs8', format: 'pem'}))
+  await writeFile(recoveryPublicKey, publicKey.export({type: 'spki', format: 'pem'}))
+  const trust = join(root, 'trust.json')
+  await createDesktopTrust({output: trust, publicKey: publicPath, epoch: 1, recoveryPrivateKey, notBefore: Math.floor(Date.now() / 1000) - 60})
+  const {manifestCases, resources} = JSON.parse(await readFile(new URL('./protocols.json', import.meta.url)))
+  const id = 'bilimusic.daily'
+  const folder = join(source, 'packages', id)
+  const path = join(folder, 'plugin.json')
+  const metadata = JSON.parse(await readFile(path))
+  const versions = []
+  for (const fixture of manifestCases.filter(item => !item.error)) {
+    const version = '3.0.' + versions.length
+    const manifest = {...fixture.manifest, id, version}
+    const {format, hostApiVersion, minAppVersion, platforms, permissions, minWebView} = manifest
+    const release = {format, hostApiVersion, minAppVersion, platforms, permissions, version, changelog: [fixture.id]}
+    if (minWebView) release.minWebView = minWebView
+    metadata.releases.unshift(release)
+    versions.unshift(version)
+    const files = Object.entries({...resources, 'manifest.json': JSON.stringify(manifest)}).map(([file, body]) => [file, Buffer.from(body)])
+    await writeFile(join(folder, version + '.bmplugin'), buildPluginArchive(files))
+  }
+  await writeFile(path, JSON.stringify(metadata))
+  const primary = join(root, 'primary-v4')
+  const mirror = join(root, 'mirror-v4')
+  const verify = directory => verifyDesktopV4Snapshot({directory, recoveryPublicKey})
+  for (const output of [primary, mirror]) await buildDesktopV4({...options, output, trust, recoveryPublicKey})
+  const original = await verify(primary)
+  assert.deepEqual(await verify(mirror), original)
+  const plugin = original.catalog.plugins.find(item => item.id === id)
+  assert.deepEqual(plugin.releases.map(release => release.version), versions)
+  const choose = app => plugin.releases.find(release => release.platforms.includes('ios') && compareVersions(app, release.minAppVersion) >= 0)
+  assert.equal(choose('0.5.4').version, '3.0.0')
+  assert.equal(choose('0.6.0').version, versions[0])
+  for (const change of [{minAppVersion: '0.5.4'}, {hostApiVersion: 1}, ...[[], ['unknown'], ['standard', 'standard']].map(renderers => ({permissions: [{name: 'views.open', scope: {renderers}}]}))]) {
+    const release = {...plugin.releases.find(item => item.changelog[0] === 'standard'), ...change}
+    assert.throws(() => validatePluginEntry({...plugin, releases: [release]}, true, 'v4'), /renderer/)
+  }
+  const index = join(mirror, 'index-v4.json')
+  const altered = JSON.parse(await readFile(index))
+  altered.plugins.find(item => item.id === id).releases.pop()
+  await writeFile(index, JSON.stringify(altered))
+  await assert.rejects(verify(mirror), /index differs/)
+  assert.deepEqual(await verify(primary), original)
 })
