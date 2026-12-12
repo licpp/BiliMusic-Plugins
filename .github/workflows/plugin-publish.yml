@@ -25,7 +25,7 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main' && github.repository == 'licpp/BiliMusic-Plugins'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 27
     permissions:
       contents: read
     environment: plugin-catalog-production
@@ -38,6 +38,7 @@ jobs:
         with:
           node-version: 22
       - name: Verify and publish v4
+        timeout-minutes: 24
         env:
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && 'true' || 'false' }}
           REVOKE: ${{ inputs.revoke }}

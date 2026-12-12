@@ -404,17 +404,18 @@ function directoryReader(directory) {
   return (path, limit) => readFileBounded(join(directory, path), limit)
 }
 
-function remoteReader(directory, allowLoopback = false) {
+function remoteReader(directory, allowLoopback = false, readWebsiteFile) {
   const base = new URL(directory.endsWith('/') ? directory : `${directory}/`)
   const loopback = allowLoopback && base.protocol === 'http:' && base.hostname === '127.0.0.1'
   if ((!loopback && base.protocol !== 'https:') || base.username || base.password || base.search || base.hash) {
     throw new Error('Registry URL must be an HTTPS directory')
   }
-  return async (path, limit) => {
+  async function read(path, limit, {signal = AbortSignal.timeout(10000), cache = 'default'} = {}) {
     const url = new URL(path, base)
-    const response = await fetch(url, {signal: AbortSignal.timeout(10000), redirect: 'error'})
+    const response = await fetch(url, {signal, cache, redirect: 'error'})
     const size = response.headers.get('content-length')
     if (!response.ok || !response.body || (size && Number(size) > limit)) {
+      await response.body?.cancel().catch(() => {})
       const error = new Error(`Unable to read ${url}`)
       error.status = response.status
       throw error
@@ -428,6 +429,7 @@ function remoteReader(directory, allowLoopback = false) {
     }
     return Buffer.concat(chunks, received)
   }
+  return readWebsiteFile ? (path, limit) => readWebsiteFile(path, options => read(path, limit, options)) : read
 }
 
 async function writeCatalog(target, content, key, verification) {
@@ -827,11 +829,11 @@ export async function renewDesktopV4({previous, output, privateKey, recoveryPubl
   return writeDesktopV4(target, content, renewed, signer, root, index)
 }
 
-export async function verifyDesktopV4Snapshot({directory, url, recoveryPublicKey, desktopPublicKey, now = secondsNow(), allowExpired = false, allowLoopback = false, saveTo}) {
+export async function verifyDesktopV4Snapshot({directory, url, recoveryPublicKey, desktopPublicKey, now = secondsNow(), allowExpired = false, allowLoopback = false, saveTo, readWebsiteFile}) {
   if (Boolean(directory) === Boolean(url) || !recoveryPublicKey) {
     throw new Error('Verify V4 requires a desktop recovery public key and one directory or URL')
   }
-  const read = directory ? directoryReader(directory) : remoteReader(url, allowLoopback)
+  const read = directory ? directoryReader(directory) : remoteReader(url, allowLoopback, readWebsiteFile)
   const files = saveTo && new Map()
   const fileDigests = {}
   const reader = async (name, limit) => {

@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url'
 import {test} from 'node:test'
 import {buildDesktopV4, createDesktopTrust, verifyDesktopV4Snapshot} from '../plugins/catalog.mjs'
 import {buildPluginArchive} from '../plugins/lib/archive.mjs'
-import {runPublication} from '../plugins/publish.mjs'
+import {runPublication, verifyPublicWebsite} from '../plugins/publish.mjs'
 import {getPackagePath} from '../plugins/schema.mjs'
 
 async function fixture(t, withOfficial = false) {
@@ -199,4 +199,67 @@ test('the publisher and its workflow have no Gitee credentials or mirror transpo
     const source = await readFile(new URL(path, import.meta.url), 'utf8')
     assert.doesNotMatch(source, /gitee|plugin_mirror|git_askpass/iu)
   }
+})
+
+test('publication retries only an interrupted file and keeps the verified metadata', async t => {
+  const {previous, recoveryPublicKey, active} = await fixture(t)
+  const request = {url: 'https://registry.example.org/', recoveryPublicKey}
+  const paths = []
+  let attempts = 0
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    const path = url.pathname.slice(1)
+    paths.push(path)
+    assert.equal(options.cache, path.endsWith('.bmplugin') ? 'default' : 'no-cache')
+    assert.equal(options.redirect, 'error')
+    if (path.endsWith('.bmplugin')) {
+      if (++attempts === 1) throw new DOMException('private detail', 'TimeoutError')
+      if (attempts === 2) return new Response(null, {status: 503})
+    }
+    return new Response(await readFile(join(previous, path)))
+  })
+  assert.deepEqual(await verifyPublicWebsite(request), active)
+  assert.deepEqual(paths.filter(path => path.endsWith('.json')), ['trust-desktop.json', 'catalog-v4.json', 'index-v4.json'])
+  assert.equal(attempts, 3)
+})
+
+test('publication enforces per-file and whole-read limits without revealing network details', async t => {
+  const {previous, recoveryPublicKey} = await fixture(t)
+  const request = {url: 'https://registry.example.org/', recoveryPublicKey}
+  const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(null, {status: 503}))
+  await assert.rejects(verifyPublicWebsite(request), {message: 'Website trust-desktop.json read failed: HTTP 503'})
+  assert.equal(fetch.mock.callCount(), 3)
+  await assert.rejects(verifyPublicWebsite({...request, signal: AbortSignal.abort()}), /deadline exceeded/)
+  assert.equal(fetch.mock.callCount(), 3)
+  fetch.mock.mockImplementation(async () => new Response('too long', {headers: {'content-length': '10000000'}}))
+  await assert.rejects(verifyPublicWebsite(request), /invalid response or size/)
+  assert.equal(fetch.mock.callCount(), 4)
+  fetch.mock.mockImplementation(async () => {throw new Error('private URL detail')})
+  await assert.rejects(verifyPublicWebsite(request), {message: 'Website trust-desktop.json read failed: invalid response or size'})
+  assert.equal(fetch.mock.callCount(), 5)
+  for (const target of ['catalog-v4.json', '.bmplugin']) {
+    let failures = 0
+    fetch.mock.mockImplementation(async url => {
+      if (url.pathname.endsWith(target)) {
+        failures++
+        return new Response('corrupt')
+      }
+      return new Response(await readFile(join(previous, url.pathname.slice(1))))
+    })
+    await assert.rejects(verifyPublicWebsite(request), /signature or content validation failed/)
+    assert.equal(failures, 1)
+  }
+})
+
+test('an exhausted activation budget discards staging without touching the pointer', async t => {
+  const data = await fixture(t)
+  let now = 0
+  t.mock.method(performance, 'now', () => now)
+  const remote = {...data.remote, website: async (action, input) => {
+    if (action === 'stage') now = 12 * 60_000
+    return data.remote.website(action, input)
+  }}
+  await assert.rejects(runPublication({...data, remote, dryRun: false, revoke: {id: data.id, version: '1.0.0'}}), /Too little time/)
+  assert.equal(await readlink(join(data.websiteRoot, 'current')), 'original')
+  assert.ok(data.actions.includes('discard'))
+  assert.ok(!data.actions.includes('activate'))
 })
