@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {generateKeyPairSync} from 'node:crypto'
+import {createHash, generateKeyPairSync} from 'node:crypto'
 import {cp, mkdir, mkdtemp, readFile, readlink, readdir, rm, symlink, writeFile} from 'node:fs/promises'
+import {createServer} from 'node:http'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -36,7 +37,10 @@ async function fixture(t, withOfficial = false) {
   const shared = {version, format: 'bmplugin/1', hostApiVersion: 2, minAppVersion: '0.5.0', platforms: ['macos'], permissions: []}
   const bytes = buildPluginArchive(new Map([['manifest.json', Buffer.from(JSON.stringify({...shared, id, entry: null}))]]))
   await writeFile(join(packages, version + '.bmplugin'), bytes)
-  await writeFile(join(packages, 'plugin.json'), JSON.stringify({id, author: author.id, name: 'Accent', description: 'Sample', category: 'theme', keywords: [], releases: [{...shared, changelog: ['Initial release']}]}))
+  const icon = 'assets/' + id + '/icon.png'
+  await mkdir(join(source, 'assets', id), {recursive: true})
+  await writeFile(join(source, icon), Buffer.from('89504e470d0a1a0a00', 'hex'))
+  await writeFile(join(packages, 'plugin.json'), JSON.stringify({id, icon, author: author.id, name: 'Accent', description: 'Sample', category: 'theme', keywords: [], releases: [{...shared, changelog: ['Initial release']}]}))
   if (withOfficial) {
     const officialId = 'builtin.accent'
     const folder = join(source, 'packages', officialId)
@@ -58,69 +62,122 @@ async function fixture(t, withOfficial = false) {
   await symlink('original', join(websiteRoot, 'current'))
   const websiteScript = fileURLToPath(new URL('../plugins/publish-website.py', import.meta.url))
   const actions = []
+  const server = createServer(async (req, res) => {
+    try {
+      const bytes = await readFile(join(websiteRoot, 'current', req.url))
+      res.end(bytes)
+    } catch {
+      res.writeHead(404).end()
+    }
+  })
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const url = 'http://127.0.0.1:' + server.address().port
   const remote = {
-    previous, recoveryPublicKey, privateKey, trust,
-    clone: async () => actions.push('clone'),
-    verifyWebsite: async expected => {
+    previous: join(root, 'download'), recoveryPublicKey, privateKey, trust,
+    verifyWebsite: async (expected, allowExpired, saveTo) => {
       actions.push('verifyWebsite')
-      assert.deepEqual(await verifyDesktopV4Snapshot({directory: await resolveWebsite(), recoveryPublicKey}), expected)
+      const seen = await verifyDesktopV4Snapshot({url, allowLoopback: true, recoveryPublicKey, allowExpired, saveTo})
+      if (expected) assert.deepEqual(seen, expected)
+      return seen
     },
-    verifyMirror: async () => actions.push('verifyMirror'),
-    probeMirror: async () => actions.push('probeMirror'),
     website: async (action, input) => {
       actions.push(action)
-      return JSON.parse(execFileSync('python3', [websiteScript, websiteRoot, action], {input: JSON.stringify(input)}))
+      return JSON.parse(execFileSync('python3', [websiteScript, websiteRoot, action], {input: JSON.stringify(input), stdio: 'pipe'}))
     }
   }
-  const resolveWebsite = async () => join(websiteRoot, await readlink(join(websiteRoot, 'current')))
   return {root, source, id, active, remote, websiteRoot, actions, recoveryPublicKey, previous, output: join(root, 'next')}
 }
 
-test('dry run builds, independently verifies and checks both live endpoints without any write operations', async t => {
+test('dry run builds, independently verifies and checks HTTPS metadata against the website pointer without any write operations', async t => {
   const data = await fixture(t)
-  const checked = await runPublication({...data, dryRun: true})
+  const backup = join(data.root, 'backup')
+  const checked = await runPublication({...data, dryRun: true, backup})
+  assert.deepEqual(await verifyDesktopV4Snapshot({directory: backup, recoveryPublicKey: data.recoveryPublicKey}), data.active)
   assert.equal(checked.previous_revision, 1)
   assert.equal(checked.revision, 2)
   assert.equal(checked.dry_run, true)
   assert.equal(checked.status, 'verified')
   assert.match(checked.catalog_sha256, /^[a-f0-9]{64}$/u)
-  assert.deepEqual(data.actions, ['clone', 'verifyWebsite', 'verifyMirror', 'check', 'probeMirror', 'verifyWebsite', 'verifyMirror', 'check'])
+  assert.deepEqual(data.actions, ['verifyWebsite', 'check', 'verifyWebsite', 'check'])
   assert.deepEqual((await readdir(data.websiteRoot)).sort(), ['current', 'original'])
   assert.equal(await readlink(join(data.websiteRoot, 'current')), 'original')
   const candidate = await verifyDesktopV4Snapshot({directory: data.output, recoveryPublicKey: data.recoveryPublicKey})
   assert.equal(candidate.catalog.revision, data.active.catalog.revision + 1)
   assert.equal(candidate.catalogDigest, checked.catalog_sha256)
+  assert.equal(candidate.fileDigests['catalog-v4.json'], checked.catalog_file_sha256)
+  assert.notEqual(checked.catalog_sha256, checked.catalog_file_sha256)
+  assert.equal(data.active.fileDigests['catalog-v4.json'], checked.backup_catalog_file_sha256)
   assert.deepEqual(candidate.catalog.plugins, data.active.catalog.plugins)
   assert.deepEqual(await readFile(join(data.previous, 'catalog-v4.json')), await readFile(join(data.websiteRoot, 'original/catalog-v4.json')))
 })
 
-test('formal publish rolls both endpoints back on post-activation verification failure', async t => {
+test('rollback reserves an exposed revision and recovery only reactivates the identical snapshot', async t => {
   const data = await fixture(t)
-  await assert.rejects(runPublication({...data, dryRun: false, revoke: {id: data.id, version: '1.0.0'}, remote: {...data.remote,
-    commitCandidate: async () => 'candidate',
-    push: async () => data.actions.push('push'),
-    rollbackMirror: async () => data.actions.push('rollbackMirror'),
-    verifyWebsite: async snapshot => {
-      if (snapshot.catalog.revision === 2) throw new Error('Verification failed')
-      await data.remote.verifyWebsite(snapshot)
+  const revoked = {id: data.id, version: '1.0.0'}
+  await assert.rejects(runPublication({...data, dryRun: false, revoke: revoked, remote: {...data.remote,
+    verifyWebsite: async (snapshot, ...args) => {
+      if (snapshot?.catalog.revision === 2) throw new Error('Verification failed')
+      return data.remote.verifyWebsite(snapshot, ...args)
     }
   }}), /Verification failed/)
   assert.equal(await readlink(join(data.websiteRoot, 'current')), 'original')
   assert.ok(data.actions.includes('activate'))
-  assert.ok(data.actions.includes('rollbackMirror'))
-  assert.deepEqual((await readdir(data.websiteRoot)).sort(), ['.catalog-publisher.lock', 'current', 'original'])
+  assert.ok(data.actions.includes('rollback'))
+  const {website} = data.remote
+  const last = JSON.parse(await readFile(join(data.websiteRoot, '.catalog-last-activation.json')))
+  await assert.rejects(website('check', {previous: last.previous}), /Restore the last issued snapshot/)
+  await assert.rejects(website('recover', {sha256: '0'.repeat(64)}), /Recovery digest/)
+  const catalog = await readFile(join(data.output, 'catalog-v4.json'))
+  const sha256 = createHash('sha256').update(catalog).digest('hex')
+  const plugin = data.active.catalog.plugins[0]
+  const file = join(data.websiteRoot, last.target, getPackagePath(plugin, plugin.releases[0]))
+  const original = await readFile(file)
+  await writeFile(file, 'damaged')
+  await assert.rejects(website('recover', {sha256}), /Staged content changed/)
+  await writeFile(file, original)
+  await website('recover', {sha256})
+  const recovered = await data.remote.verifyWebsite()
+  assert.equal(recovered.catalog.revision, 2)
+  assert.deepEqual(recovered.catalog.revoked, [revoked])
+  await website('check', {previous: last.next, hashes: recovered.fileDigests})
+  await assert.rejects(website('check', {previous: last.previous}), /Active website catalog changed/)
 })
 
-test('the scheduled renewal keeps a fresh catalog and emergency revocations survive the next full build', async t => {
+test('a different image with the same valid header fails the website check', async t => {
+  const data = await fixture(t)
+  const icon = data.active.catalog.plugins[0].icon
+  const changed = Buffer.from('89504e470d0a1a0a01', 'hex')
+  const remote = {...data.remote, verifyWebsite: async (...args) => {
+    const verified = await data.remote.verifyWebsite(...args)
+    await writeFile(join(data.websiteRoot, 'original', icon), changed)
+    return verified
+  }}
+  await assert.rejects(runPublication({...data, remote, dryRun: true}), /Staged content changed/)
+  await assert.rejects(data.remote.verifyWebsite(data.active), {code: 'ERR_ASSERTION'})
+})
+
+test('a public history checksum mismatch stops before staging or backup', async t => {
+  const data = await fixture(t)
+  const plugin = data.active.catalog.plugins[0]
+  await writeFile(join(data.websiteRoot, 'original', getPackagePath(plugin, plugin.releases[0])), 'untrusted')
+  await assert.rejects(runPublication({...data, dryRun: false}), /Package integrity/)
+  assert.deepEqual(data.actions, ['verifyWebsite'])
+  await assert.rejects(readdir(data.remote.previous), {code: 'ENOENT'})
+})
+
+test('verified backups include signed history and revocations across renewal and full builds', async t => {
   const data = await fixture(t)
   const revoked = {id: data.id, version: '1.0.0'}
-  await runPublication({...data, dryRun: true, revoke: revoked})
-  const replacement = join(data.root, 'replacement')
-  const remote = {...data.remote, previous: data.output, verifyWebsite: async () => {}, website: async () => {}}
-  const next = await runPublication({...data, remote, dryRun: true, output: replacement})
+  const backup = join(data.root, 'backup')
+  await runPublication({...data, backup, dryRun: false, revoke: revoked})
+  assert.deepEqual(await verifyDesktopV4Snapshot({directory: backup, recoveryPublicKey: data.recoveryPublicKey}), await data.remote.verifyWebsite())
+  const remote = {...data.remote, previous: join(data.root, 'copy')}
+  const next = await runPublication({...data, remote, dryRun: true, output: join(data.root, 'replacement')})
   assert.equal(next.revision, 3)
-  const snapshot = await verifyDesktopV4Snapshot({directory: replacement, recoveryPublicKey: data.recoveryPublicKey})
+  const snapshot = await verifyDesktopV4Snapshot({directory: join(data.root, 'replacement'), recoveryPublicKey: data.recoveryPublicKey})
   assert.deepEqual(snapshot.catalog.revoked, [revoked])
+  remote.previous = join(data.root, 'renewal-source')
   const retained = await runPublication({...data, remote, mode: 'renew', dryRun: false, output: join(data.root, 'renewal')})
   assert.equal(retained.status, 'current')
   assert.equal(retained.revision, 2)
@@ -135,4 +192,11 @@ test('content builds retain signed official history missing from the community s
   const official = candidate.catalog.plugins.find(plugin => plugin.id === 'builtin.accent')
   const packagePath = getPackagePath(official, official.releases[0])
   assert.deepEqual(await readFile(join(data.previous, packagePath)), await readFile(join(data.output, packagePath)))
+})
+
+test('the publisher and its workflow have no Gitee credentials or mirror transport', async () => {
+  for (const path of ['../plugins/publish.mjs', '../../.github/workflows/plugin-publish.yml']) {
+    const source = await readFile(new URL(path, import.meta.url), 'utf8')
+    assert.doesNotMatch(source, /gitee|plugin_mirror|git_askpass/iu)
+  }
 })

@@ -1,6 +1,6 @@
 # BiliMusic 插件收录
 
-在 [BiliMusic 插件市场](https://bilimusic.cn/plugins) 浏览插件，在应用「设置 → 插件」安装和管理。这里收录作者信息、市场资料和 Release 资产引用，审核合入后，工作流签发 v4 目录并同步官网与 Gitee。
+在 [BiliMusic 插件市场](https://bilimusic.cn/plugins) 浏览插件，在应用「设置 → 插件」安装和管理。这里收录作者信息、市场资料和 Release 资产引用，审核合入后，工作流签发 v4 目录并发布到官网。
 
 ## 开发和投稿
 
@@ -21,12 +21,33 @@ PR 扫描从受信任的 `main` 基线读取脚本和依赖锁。PR 只作为 Gi
 
 ## 发布
 
-`main` 上的 `plugins/**` 更新触发全量构建，L0 自动合并后显式派发同一发布工作流。签发使用 `plugin-catalog-production` 环境中的日常密钥、公开的恢复公钥和已签名授权。恢复私钥始终保留在离线本机。签发对现有官网与 Gitee 目录独立验签，从线上修订号加一，保持历史包摘要及生效的吊销。已签发的历史包使用验签后的镜像字节，新版本从 Release 取回。主仓维护的官方内置插件即使在收录仓只有旧版声明，也会保留其已签发的 v4 版本。
+[收录仓工作流](https://github.com/licpp/BiliMusic-Plugins/actions/workflows/plugin-publish.yml)统一执行签发、续签和撤回。`main` 的 `plugins/**` 更新触发构建，L0 自动合并后显式派发同一工作流。生产密钥、签名授权和官网 SSH 配置沿用 `plugin-catalog-production`，恢复私钥保持离线。启用前停用宿主仓旧签发入口，核对官网与旧镜像最后一个已签发版本及摘要一致。旧客户端仍可能读取 Gitee，发布流程不再访问或更新它。
 
-官网通过暂存目录和 `current` 软链原子替换，Gitee 一次提交切换 `main`。两端分别以 HTTPS 复核签名目录。跨站点切换存在短暂先后顺序，失败时恢复官网指针并条件式回滚 Gitee 提交。每 12 小时检查剩余有效期，有需要时续签。手动派发可用 `revoke` 填写 `插件ID@版本`。正式操作使用 `dry_run=false`。
+- 工作流从[官网](https://bilimusic.cn/plugin-registry/)读取恢复根授权、签名目录、展示索引、历史包和图片。按公钥验证授权和目录，核对索引投影、包大小、摘要及清单，再把所有文件摘要与服务器 `current` 交叉核对。图片和展示扩展字段没有独立签名，文件摘要用于传输一致性检查。
+- 新版本从作者的 GitHub Release 取回。历史包、内置插件既有版本与撤回记录取自已验签快照。修订号递增。工作流每 12 小时检查续签，紧急撤回时手动填写 `revoke` 为 `插件ID@版本`。
+- 手动派发默认 `dry_run=true`。验证候选签名，复核官网内容和 SSH 指纹。服务器不写锁、不暂存、不切换。使用 `dry_run=false` 正式发布时，先在服务器暂存，检查文件摘要后原子切换 `current`，再通过 HTTPS 验证公开结果。
+- 成功后上传 `plugin-catalog-summary` 和 `verified-v4-<尝试次数>`。快照保留 90 天，仅含公开 v4 文件。演练备份的是当前线上版本。摘要的 `catalog_sha256` 指签名载荷，`catalog_file_sha256` 指候选文件原始字节，`backup_catalog_file_sha256` 指备份中的文件。演练时后两者通常不同。
 
-默认手动派发使用 `dry_run=true`，在云端构建、签名和验签候选目录，只读检查 SSH 和 Gitee，并上传 `plugin-catalog-summary`。此模式不暂存、切换或推送任何线上目录。
+### 故障处置
 
-- [官网 v4 索引](https://bilimusic.cn/plugin-registry/index-v4.json)
-- [官网 v4 签名目录](https://bilimusic.cn/plugin-registry/catalog-v4.json)
-- [Gitee 发布镜像](https://gitee.com/yoaker/BiliMusic-Plugins)
+发布前无法核实官网快照时停止签发。切换后公网复验失败会尝试恢复原指针，保留已暴露的候选目录和 `.catalog-last-activation.json`，阻止下一次签出同号不同内容。若官网另有变更则先排查，避免覆盖其他发布。
+
+维护者在官网主机核对 `ROOT` 指向实际发布父目录，`PUBLIC_KEY` 来自独立可信的恢复公钥。以下只读命令展示当前指针、上次尝试切换的目录和原始文件摘要，核对并验签保留的目录。
+
+```sh
+readlink "$ROOT/current"
+TARGET=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["target"])' "$ROOT/.catalog-last-activation.json")
+SHA=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["next"]["catalog-v4.json"])' "$ROOT/.catalog-last-activation.json")
+printf '%s %s\n' "$TARGET" "$SHA"
+sha256sum "$ROOT/$TARGET/catalog-v4.json"
+node scripts/plugins/catalog.mjs verify-desktop-v4 --directory "$ROOT/$TARGET" --recovery-public-key "$PUBLIC_KEY"
+```
+
+仅当上述核对成功、文件摘要与激活日志中的 `catalog_file_sha256` 相同、原指针仍在且公网故障已排除，才按同一候选恢复。恢复会复核原指针和全部候选文件，再切换并重新从公网验签。
+
+```sh
+printf '{"sha256":"%s"}\n' "$SHA" | python3 scripts/plugins/publish-website.py "$ROOT" recover
+node scripts/plugins/catalog.mjs verify-desktop-v4 --url https://bilimusic.cn/plugin-registry/ --recovery-public-key "$PUBLIC_KEY"
+```
+
+备份或 Artifact 上传失败不会撤回已发布的目录。先运行只读核对，确认 `current` 与上次激活目录一致，公网验签通过后手动运行 `dry_run=true` 重新归档。还原丢失的 v4 文件前，先独立验签完整备份，逐项核对最后一次激活记录的摘要，保留其他版本的文件和链接。缺少最新记录、文件损坏或验签失败时暂停签发，不用较旧的快照覆盖现有目录。

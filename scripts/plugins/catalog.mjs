@@ -712,7 +712,7 @@ export async function buildDesktopV4({source, output, privateKey, recoveryPublic
   })
   if (prior && retainOfficialHistory) {
     // The submission repository has legacy declarations for the built-ins.
-    // Their independently verified v4 releases are kept in the public mirrors.
+    // Their independently verified v4 releases are kept in the website registry.
     const official = new Set(authors.filter(author => author.organization?.official).map(author => author.id))
     const entries = new Map(desktop.plugins.map(plugin => [plugin.id, plugin]))
     for (const plugin of prior.index.plugins) {
@@ -827,11 +827,19 @@ export async function renewDesktopV4({previous, output, privateKey, recoveryPubl
   return writeDesktopV4(target, content, renewed, signer, root, index)
 }
 
-export async function verifyDesktopV4Snapshot({directory, url, recoveryPublicKey, desktopPublicKey, now = secondsNow(), allowExpired = false, allowLoopback = false}) {
+export async function verifyDesktopV4Snapshot({directory, url, recoveryPublicKey, desktopPublicKey, now = secondsNow(), allowExpired = false, allowLoopback = false, saveTo}) {
   if (Boolean(directory) === Boolean(url) || !recoveryPublicKey) {
     throw new Error('Verify V4 requires a desktop recovery public key and one directory or URL')
   }
-  const reader = directory ? directoryReader(directory) : remoteReader(url, allowLoopback)
+  const read = directory ? directoryReader(directory) : remoteReader(url, allowLoopback)
+  const files = saveTo && new Map()
+  const fileDigests = {}
+  const reader = async (name, limit) => {
+    const bytes = await read(name, limit)
+    fileDigests[name] = sha256(bytes)
+    files?.set(name, bytes)
+    return bytes
+  }
   const {catalog, digest, catalogDigest, indexDigest} = await verifyDesktopV4(reader, await loadKey(recoveryPublicKey, 'public'), now, allowExpired)
   if (desktopPublicKey) {
     const key = await loadKey(desktopPublicKey, 'public')
@@ -848,7 +856,21 @@ export async function verifyDesktopV4Snapshot({directory, url, recoveryPublicKey
       }
     }
   }
-  return {catalog, catalogDigest, indexDigest, trustDigest: digest}
+  // Persist the exact bytes already checked, never a second download of a mutable URL.
+  if (files) {
+    await mkdir(saveTo)
+    try {
+      for (const [path, bytes] of files) {
+        const target = join(saveTo, path)
+        await mkdir(dirname(target), {recursive: true})
+        await writeFile(target, bytes, {flag: 'wx'})
+      }
+    } catch (error) {
+      await rm(saveTo, {recursive: true, force: true})
+      throw error
+    }
+  }
+  return {catalog, catalogDigest, indexDigest, trustDigest: digest, fileDigests}
 }
 
 export async function verifyDesktopV4Distribution(options) {
