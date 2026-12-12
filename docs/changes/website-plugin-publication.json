@@ -1,0 +1,6 @@
+{
+  "kind": "internal",
+  "platforms": ["all"],
+  "summary": "插件发布、续签和撤回独立使用官网已验签目录，移除 Gitee 发布依赖。",
+  "detail": "保留个人作者归属、历史包和撤回记录。上传可恢复的公开 v4 快照，发布失败时保留尝试切换的版本，防止修订号复用。关联 licpp/BiliMusic-Desktop#130。"
+}

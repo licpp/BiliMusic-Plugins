@@ -41,11 +41,33 @@ def switch(root, target):
         os.replace(link, root / 'current')
 
 
+def verify_files(stage, hashes):
+    for name, expected in hashes.items():
+        path = stage / name
+        if (name not in METADATA and not ASSET.fullmatch(name)) or not path.resolve().is_relative_to(stage):
+            raise ValueError('Invalid staged path')
+        if path.is_symlink() or digest(path) != expected:
+            raise ValueError('Staged content changed')
+
+
 def update(root, command, args):
     pointer, release = active(root)
-    if command in {'check', 'stage', 'activate'} and fingerprint(release) != args['previous']:
-        raise ValueError('Active website catalog changed')
+    marker = root / '.catalog-last-activation.json'
+    last = json.loads(marker.read_text()) if marker.exists() else None
+    if command in {'check', 'stage', 'activate'}:
+        if fingerprint(release) != args['previous']:
+            raise ValueError('Active website catalog changed')
+        if last and args['previous'] != last['next']:
+            raise ValueError('Restore the last issued snapshot before signing another revision')
+    if command == 'recover':
+        # Operator-only, after independent signature verification. Never sign or rebuild.
+        if not last or args.get('sha256') != last['next']['catalog-v4.json']:
+            raise ValueError('Recovery digest does not match the last issued catalog')
+        if pointer != last['pointer'] or fingerprint(release) != last['previous']:
+            raise ValueError('Website changed since rollback')
+        args = last
     if command == 'check':
+        verify_files(release, args['hashes'])
         if not os.access(root, os.W_OK | os.X_OK):
             raise ValueError('Publishing directory is unavailable')
         return {}
@@ -82,9 +104,19 @@ def update(root, command, args):
     stage = root / target
     if stage.is_symlink():
         raise ValueError('Invalid staged website directory')
-    if command == 'activate':
-        if pointer != args['pointer'] or fingerprint(stage) != args['next']:
+    if command in {'activate', 'recover'}:
+        if pointer != args['pointer']:
             raise ValueError('Website changed during deployment')
+        if fingerprint(stage) != args['next']:
+            raise ValueError('Staged metadata changed')
+        verify_files(stage, args['hashes'])
+        if command == 'activate':
+            # A client can observe this revision as soon as the pointer moves. Reserve
+            # the exact bytes even if the process exits or public verification fails.
+            with tempfile.TemporaryDirectory(prefix='.catalog-state-', dir=root) as temp:
+                record = Path(temp) / 'activation.json'
+                record.write_text(json.dumps(args))
+                os.replace(record, marker)
         switch(root, target)
     elif command == 'rollback':
         if pointer == target:
@@ -93,7 +125,7 @@ def update(root, command, args):
                 raise ValueError('Previous website snapshot changed')
             switch(root, args['pointer'])
     elif command == 'discard':
-        if pointer != target and stage.is_dir():
+        if pointer != target and stage.is_dir() and (not last or last['target'] != target):
             shutil.rmtree(stage)
     else:
         raise ValueError('Unknown publishing operation')
