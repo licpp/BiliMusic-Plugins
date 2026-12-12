@@ -11,6 +11,217 @@
   "supportUrl": "https://github.com/licpp/music-charts/issues",
   "releases": [
     {
+      "version": "0.2.1",
+      "format": "bmplugin/1",
+      "hostApiVersion": 2,
+      "minAppVersion": "0.6.0",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "android",
+        "ios"
+      ],
+      "permissions": [
+        {
+          "name": "views.contribute"
+        },
+        {
+          "name": "views.open",
+          "scope": {
+            "renderers": [
+              "standard",
+              "webview"
+            ]
+          }
+        },
+        {
+          "name": "extensions.provide",
+          "scope": {
+            "contracts": [
+              "bilimusic.content.browse"
+            ]
+          }
+        },
+        {
+          "name": "catalog.search",
+          "scope": {
+            "providers": [
+              "bilibili"
+            ],
+            "kinds": [
+              "video"
+            ]
+          }
+        },
+        {
+          "name": "player.control",
+          "scope": {
+            "actions": [
+              "play"
+            ]
+          }
+        },
+        {
+          "name": "player.read"
+        },
+        {
+          "name": "player.queue.write",
+          "scope": {
+            "actions": [
+              "add"
+            ]
+          }
+        },
+        {
+          "name": "library.write",
+          "required": false,
+          "scope": {
+            "actions": [
+              "playlist.add"
+            ]
+          }
+        },
+        {
+          "name": "workspace.external",
+          "required": false,
+          "scope": {
+            "origins": [
+              "https://y.qq.com",
+              "https://music.163.com",
+              "https://music.apple.com",
+              "https://www.kugou.com",
+              "https://www.officialcharts.com",
+              "https://www.billboard.com",
+              "https://www.billboard-japan.com",
+              "https://music.bilibili.com",
+              "https://www.rthk.hk",
+              "https://circlechart.kr"
+            ]
+          }
+        },
+        {
+          "name": "http.request",
+          "scope": {
+            "allow": [
+              {
+                "origin": "https://licpp.github.io",
+                "pathPrefix": "/music-charts/data/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://circlechart.kr",
+                "pathPrefix": "/uploadDir/albumImg/thumb/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://y.gtimg.cn",
+                "pathPrefix": "/music/photo_new/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p1.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p2.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p3.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p4.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://imgessl.kugou.com",
+                "pathPrefix": "/stdmusic/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://is1-ssl.mzstatic.com",
+                "pathPrefix": "/image/thumb/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://is2-ssl.mzstatic.com",
+                "pathPrefix": "/image/thumb/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://is3-ssl.mzstatic.com",
+                "pathPrefix": "/image/thumb/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://is4-ssl.mzstatic.com",
+                "pathPrefix": "/image/thumb/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://is5-ssl.mzstatic.com",
+                "pathPrefix": "/image/thumb/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://www.billboard-japan.com",
+                "pathPrefix": "/scale/rankinfo/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://charts-static.billboard.com",
+                "pathPrefix": "/img/",
+                "methods": [
+                  "GET"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "changelog": [
+        "修复点击歌手后提示“页面更新失败”的问题。",
+        "展开歌曲，可以查看这首歌在各榜单的名次。"
+      ],
+      "releaseUrl": "https://github.com/licpp/music-charts/releases/download/plugin-licpp.music-charts-v0.2.1/licpp.music-charts-0.2.1.bmplugin",
+      "sha256": "40e2a41d51b2dc7fd6683c2cceaca152667043113367e046c6dfac240cf43b12",
+      "size": 251742
+    },
+    {
       "version": "0.2.0",
       "format": "bmplugin/1",
       "hostApiVersion": 2,
