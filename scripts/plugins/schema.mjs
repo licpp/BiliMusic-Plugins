@@ -1,6 +1,6 @@
 import {validateReleaseUrl} from './lib/release-asset.mjs'
 import applicationRoutes from './lib/applicationServiceRoutes.json' with {type: 'json'}
-import {PLUGIN_PLATFORMS} from './lib/contract.mjs'
+import {PLUGIN_PLATFORMS, PROTOCOL_MIN_APP} from './lib/contract.mjs'
 import {INTRODUCED_IN, NAME_MAX_BYTES, SCOPE_MAX_BYTES} from './lib/permissions.mjs'
 import {validMinimumWebView} from './lib/webview.mjs'
 
@@ -227,6 +227,11 @@ function validateRelease(value, published, executable = false, source = false) {
       if (entry.platforms !== undefined) validateList(entry.platforms, 'permission platforms', platforms.length, platform => requireValue(value.platforms.includes(platform), 'permission platform'), 1)
       if (entry.scope !== undefined) {
         requireValue(entry.scope !== null && typeof entry.scope === 'object' && !Array.isArray(entry.scope), 'release permission scope')
+        if (entry.name === 'views.open' && Object.hasOwn(entry.scope, 'renderers')) {
+          requireValue(value.hostApiVersion === 2 && compareVersions(value.minAppVersion, PROTOCOL_MIN_APP) >= 0, 'renderer scope requires a compatible host')
+          validateList(entry.scope.renderers, 'view renderers', 2, renderer => requireValue(['standard', 'webview'].includes(renderer), 'view renderer'), 1)
+          requireValue(new Set(entry.scope.renderers).size === entry.scope.renderers.length, 'duplicate view renderer')
+        }
         requireValue(Buffer.byteLength(JSON.stringify(entry.scope), 'utf8') <= SCOPE_MAX_BYTES, 'release permission scope size')
       }
     })

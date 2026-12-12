@@ -9,7 +9,9 @@ export const PLUGIN_PLATFORMS = Object.freeze([...DESKTOP_PLATFORMS, 'ios', 'and
 export const HOST_CONTRACTS = Object.freeze({
   'catalog.video-search': 1,
   'catalog.recording-search': 1,
-  'catalog.lyrics-search': 1
+  'catalog.lyrics-search': 1,
+  'bilimusic.content.browse': 1,
+  'bilimusic.content.resolve': 1
 })
 export const ERROR_CODES = Object.freeze(['invalid_argument', 'unsupported', 'not_found', 'permission_denied', 'user_cancelled', 'cancelled', 'stale_context', 'conflict', 'read_only', 'auth_required', 'verification_required', 'offline', 'upstream_error', 'rate_limited', 'busy', 'limit_exceeded', 'timeout', 'internal'])
 export class PluginError extends Error {
@@ -122,14 +124,17 @@ const checkViewDeclaration = any(
     {skeleton: one('list', 'detail', 'grid'), icon: checkIconReference, fallback: localId, components: array(one('Stack', 'Grid', 'Text', 'Button', 'Input', 'Tabs', 'Skeleton', 'Artwork', 'TrackRow', 'TrackList', 'VideoPicker', 'Menu', 'Status'), 13, 1)}
   )
 )
-const checkBrowseRequest = object({directory: handle}, {sort: localId, filters: array(object({key: localId, value: text(512, 1)}), 32, 0), listRevision: handle, cursor: handle, limit: integer(1, 200)})
+const checkBrowseRequest = object({directory: handle}, {sort: localId, filters: array(object({key: localId, value: text(512, 1)}), 32, 0), listRevision: handle, cursor: handle, limit: integer(1, 200), orderOffset: integer(0, 9007199254740991), entries: array(handle, 32, 1)})
 const checkContentPlayback = any(
   any(object({kind: one('source'), source: object({provider: one('bilibili'), videoId: videoId}, {partId: partId, part: integer(1, 1000000)})}), object({kind: one('track'), track: handle})),
   object({kind: one('resolve'), resolver: localId}),
   object({kind: one('match'), title: text(512, 1), artists: array(text(200, 1), 48, 0)}, {durationMs: integer(0, 9007199254740991), album: text(512, 1)})
 )
-const checkContentEntry = object({sourceEntryId: handle, title: text(512, 1)}, {artists: array(text(200, 1), 48, 0), album: text(512, 1), artwork: handle, durationMs: integer(0, 9007199254740991), subtitle: text(512, 1), playback: checkContentPlayback, directory: handle})
-const checkBrowseResult = object({directory: handle, listRevision: handle, items: array(checkContentEntry, 200, 0), reread: bool}, {next: handle, total: integer(0, 9007199254740991), continuous: bool})
+const checkContentEntry = object(
+  {sourceEntryId: handle, title: text(512, 1)},
+  {artists: array(text(200, 1), 48, 0), album: text(512, 1), artwork: handle, durationMs: integer(0, 9007199254740991), subtitle: text(512, 1), rank: integer(1, 999999), artistCredit: text(8192, 1), artworkUrls: array(text(2048, 1), 3, 1), playback: checkContentPlayback, directory: handle}
+)
+const checkBrowseResult = object({directory: handle, listRevision: handle, items: array(checkContentEntry, 200, 0), reread: bool}, {next: handle, total: integer(0, 9007199254740991), continuous: bool, order: object({offset: integer(0, 9007199254740991), ids: array(handle, 200, 0), digest: text(64, 64)})})
 const checkResolveRequest = object({directory: handle, listRevision: handle, sourceEntryId: handle, purpose: one('play', 'prefetch', 'manual')})
 const checkResolveCandidate = any(object({kind: one('source'), source: object({provider: one('bilibili'), videoId: videoId}, {partId: partId, part: integer(1, 1000000)})}), object({kind: one('track'), track: handle}))
 const checkResolveResult = any(
@@ -617,7 +622,7 @@ const settingField = alternatives('type', {
 const contributions = object(
   {},
   {
-    commands: array(object(titled, {description: text(1_024), icon: resource, shortcut: text(64), placements: array(placement, 5)}), 100),
+    commands: array(object(titled, {description: text(1_024), icon: any(resource, checkIconReference), shortcut: text(64), placements: array(placement, 5)}), 100),
     views: array(checkViewDeclaration, 50),
     icons: array(checkIconDeclaration, PROTOCOL_LIMITS.icons, 1),
     slots: array(object({...titled, placement: one('explore.cards', 'explore.rankings'), template: one('card', 'rankedList')}, {command: localId, tabLabel: shortTabLabel, icon: checkIconReference}), 50),
@@ -725,6 +730,8 @@ function assertProviders(manifest, entry, contributes) {
 function assertViewRenderers(manifest, views) {
   const renderers = manifest.permissions.find(permission => permission.name === 'views.open')?.scope?.renderers
   const declared = new Set(views.map(view => view.renderer ?? 'webview'))
+  const direct = manifest.contributes?.providers?.some(provider => provider.contract === 'bilimusic.content.browse')
+  if (direct && Array.isArray(renderers) && renderers.includes('standard')) declared.add('standard')
   if (declared.has('standard') || renderers !== undefined) {
     if (!Array.isArray(renderers) || renderers.length !== declared.size || ![...declared].every(renderer => renderers.includes(renderer))) throw new PluginError('invalid_argument', 'View renderer scope must match the declared pages', {field: 'permissions'})
   }
@@ -732,7 +739,7 @@ function assertViewRenderers(manifest, views) {
 }
 function assertProtocolDeclarations(manifest, contributes) {
   const {views = [], icons = [], slots = [], providers = []} = contributes
-  const iconRefs = [...views, ...slots].map(item => item.icon).filter(icon => icon !== undefined)
+  const iconRefs = [...views, ...slots, ...(contributes.commands ?? [])].map(item => item.icon).filter(icon => icon !== undefined && typeof icon !== 'string')
   const contracts = providers.filter(provider => provider.contract === 'bilimusic.content.browse' || provider.contract === 'bilimusic.content.resolve')
   const hasScope = assertViewRenderers(manifest, views)
   if (!hasScope && !icons.length && !iconRefs.length && !contracts.length && !views.some(view => view.renderer || view.skeleton)) return
@@ -742,6 +749,8 @@ function assertProtocolDeclarations(manifest, contributes) {
     throw new PluginError('invalid_argument', 'Extended contributions require host API v2 and app ' + PROTOCOL_MIN_APP, {field: 'minAppVersion'})
   }
   if (iconRefs.some(ref => ref.kind === 'plugin' && !icons.some(icon => icon.id === ref.id))) throw new PluginError('invalid_argument', 'Undeclared plugin icon', {field: 'contributes.icons'})
+  const provided = manifest.permissions.find(permission => permission.name === 'extensions.provide')?.scope
+  if (contracts.some(provider => !provided?.contracts?.includes(provider.contract))) throw new PluginError('invalid_argument', 'Content contract requires extensions.provide', {field: 'permissions'})
   if (contracts.some(provider => provider.version !== PROTOCOL_VERSIONS[provider.contract])) throw new PluginError('invalid_argument', 'Unsupported content contract version', {field: 'contributes.providers'})
   const registrations = new Set()
   for (const view of views) {
@@ -800,7 +809,7 @@ export function manifestResources(manifest) {
     ...new Set(
       [
         entry,
-        ...(contributes.commands || []).map(item => item.icon),
+        ...(contributes.commands || []).map(item => item.icon).filter(icon => typeof icon === 'string'),
         ...(contributes.views || []).map(item => (item.renderer === 'standard' ? item.uiEntry : item.entry)),
         ...(contributes.icons || []).map(item => item.entry),
         ...(contributes.themes || []).map(item => item.entry),

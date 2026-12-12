@@ -1,0 +1,8 @@
+{
+  "kind": "internal",
+  "summary": "市场目录校验标准页的宿主版本与渲染方式。",
+  "platforms": [
+    "all"
+  ],
+  "detail": "同步宿主契约并测试新旧版本共存、主镜像签名一致性和被篡改的索引。关联 licpp/BiliMusic-Desktop#148。"
+}
