@@ -230,6 +230,12 @@ export async function verifyExecutableManifest(bytes, plugin, release) {
   ) {
     throw new Error(`Executable manifest differs from publication: ${plugin.id} ${release.version}`)
   }
+  if (compareVersions(manifest.minAppVersion, '0.6.0') < 0) {
+    for (const {entry} of manifest.contributes?.themes ?? []) {
+      const document = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(archive.files.get(entry)))
+      if (document.material) throw new Error('Theme material requires minAppVersion >= 0.6.0')
+    }
+  }
   return archive
 }
 

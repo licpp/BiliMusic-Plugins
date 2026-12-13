@@ -23,10 +23,30 @@ const map = (value, keys, entry) => value !== null && typeof value === 'object' 
 const assetPaths = (kind, slots, input) => map(input, slots, value => isPackagePath(value) &&
   /^(?:assets|themes)\//.test(value) && value.endsWith(kind === 'fonts' ? '.woff2' : '.png'))
 
+// Keep these declarative fields in sync with @bilimusic/plugin-sdk 1.5.0.
+const range = (max) => value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= max
+const alpha = range(1)
+function fields(checks) {
+  return value => map(value, Object.keys(checks), () => true) && Object.keys(value).length > 0 && Object.entries(value).every(([key, item]) => checks[key]?.(item))
+}
+const layers = {
+  background: fields({
+    source: value => value === 'app' || value === 'nowPlaying',
+    shade: value => alpha(value) || (Array.isArray(value) && value.length === 3 && Array.from(value).every(alpha)),
+    blur: range(64),
+    saturation: range(2)
+  }),
+  chrome: fields({ opacity: alpha, blur: range(20) }),
+  panel: fields({ opacity: alpha }),
+  overlay: fields({ opacity: alpha, blur: range(32) })
+}
+const validMaterial = fields({ ...layers, light: fields(layers), dark: fields(layers) })
+
 export function validateThemeDocument(document) {
   const channels = ['light', 'dark']
   const types = Object.keys(THEME_ASSET_SLOTS)
-  if (!map(document, [...channels, ...types], () => true) ||
+  if (!map(document, [...channels, ...types, 'material'], () => true) ||
+      (document.material !== undefined && !validMaterial(document.material)) ||
       channels.some(mode => document[mode] !== undefined && !map(document[mode], THEME_TOKENS, color)) ||
       types.some(kind => document[kind] !== undefined && !assetPaths(kind, THEME_ASSET_SLOTS[kind], document[kind]))) {
     throw new PluginError('invalid_argument', 'Invalid plugin theme document')

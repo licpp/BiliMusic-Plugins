@@ -377,3 +377,26 @@ test('vector icon packages accept explicit path paints and reject unsupported pa
     )
   }
 })
+
+
+test('material themes require 0.6.0 and remain declarative under the same ownership and field checks', async t => {
+  const data = await fixture(t)
+  const make = (material, minAppVersion = '0.6.0') => release('1.0.0', [], {
+    manifest: {entry: null, minAppVersion, contributes: {themes: [{id: 'glass', title: 'Glass', entry: 'themes/glass.json'}]}},
+    files: [['themes/glass.json', Buffer.from(json({material}))]]
+  })
+  const material = {background: {source: 'nowPlaying', shade: [0.73, 0.58, 0.71], blur: 32, saturation: 1.35},
+    chrome: {opacity: 0.62, blur: 10}, panel: {opacity: 0.7}, overlay: {opacity: 0.86, blur: 14}, dark: {background: {shade: 0.71}}}
+  const valid = make(material)
+  await data.setPlugin([valid.metadata], {category: 'theme'})
+  const result = await data.scan(valid)
+  assert.equal(result.risk_level, 'L0')
+  assert.equal(result.auto_merge_eligible, true)
+  assert.equal((await data.scan(valid, {prAuthor: 'different-author'})).auto_merge_eligible, false)
+  const old = make(material, '0.5.4')
+  await data.setPlugin([old.metadata], {category: 'theme'})
+  assert.match((await data.scan(old)).failures.join(), /Theme material requires minAppVersion >= 0.6.0/)
+  for (const invalid of [{css: 'body{}'}, {panel: {blur: 5}}, {background: {source: 'https://example.com'}}, {dark: {chrome: {blur: 21}}}]) {
+    assert.throws(() => make(invalid), /Invalid plugin theme/)
+  }
+})
