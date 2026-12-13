@@ -191,7 +191,7 @@ export function declarationOnly({manifest, files}) {
       if (themes.has(path)) {
         const document = JSON.parse(decode.decode(bytes))
         if (iconTheme) validateIconThemeDocument(document, bytes.length)
-        else if (Object.keys(validateThemeDocument(document)).some(key => !['light', 'dark'].includes(key))) return false
+        else if (Object.keys(validateThemeDocument(document)).some(key => !['light', 'dark', 'material'].includes(key))) return false
       } else if (/\.(?:png|jpe?g|webp)$/iu.test(path)) {
         if (!imageMatches(path, bytes)) return false
       } else if (/(?:^|\/)(?:NOTICE\.txt|LICENSE(?:\.txt)?|README\.md)$/u.test(path)) {
@@ -334,7 +334,7 @@ export async function scanSubmission({baseline, source, allowOrganizationUpdates
           if (check.smoke.status === 'failed') warnings.push(`${label}: sandbox smoke failed · ${check.smoke.reason}`)
         } catch (error) {
           const safe = /^Release asset (?:size or SHA-256 mismatch|download failed \(HTTP \d{3} or invalid size\)|exceeds its declared size)$/u
-          const reason = safe.test(error.message) ? error.message : 'Invalid Release archive or manifest'
+          const reason = safe.test(error.message) || error.message === 'Theme material requires minAppVersion >= 0.6.0' ? error.message : 'Invalid Release archive or manifest'
           failures.push(`${label}: ${error.message.startsWith('Executable manifest differs') ? 'Executable manifest differs from publication' : reason}`)
         }
       }

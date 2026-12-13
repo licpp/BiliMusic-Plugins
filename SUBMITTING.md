@@ -30,6 +30,12 @@ bilimusic-plugin dev
 
 `dev` 启动回环目录并输出可复制的宿主启动命令。在已安装依赖的 BiliMusic 宿主源码根目录运行，使用独立的桌面应用标识、临时公钥和目录地址。平台须在清单声明，支持的值为 `macos`、`windows`、`linux`、`ios`、`android`、`car` 和 `harmony`。引擎要求见[插件开发者指南](https://github.com/licpp/BiliMusic-Desktop/blob/main/docs/plugin-platform/DEVELOPER.md)。
 
+## 主题材质
+
+[主题材质示例](https://github.com/licpp/BiliMusic-Desktop/blob/main/docs/plugin-platform/THEME_MATERIALS.md)可跟随当前播放封面。使用含 `material` 的主题时，插件清单和投稿版本记录的 `minAppVersion` 均须至少为 `0.6.0`。可使用 `@bilimusic/plugin-tools@1.3.0` 和 `@bilimusic/plugin-sdk@1.5.0` 或对应的仓库源码构建。已有主题升级时保留旧版本。
+
+只含 `light`、`dark`、`material` 的主题 JSON 可按 L0 规则审核。封面由宿主处理，不需要播放或网络权限。资源、作者归属和权限校验继续生效，受控组织的投稿需要维护者审核。
+
 ## 校验器与权限表
 
 本仓库的发布校验与宿主共用同一份权限定义：
