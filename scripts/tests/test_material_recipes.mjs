@@ -23,3 +23,12 @@ test('old themes and bounded recipes qualify for the same declarative review', (
     assert.throws(() => pack(invalid), /Invalid plugin theme/)
   }
 })
+
+test('host glass optics accept bounded numeric roles, not custom filters', () => {
+  const chrome = {glass: {rim: 0.8, refraction: true}}
+  const bindings = {chrome, surface: {radius: 12}, 'surface.featured': {radius: 26}, 'surface.tile': {glass: {rim: 0.5}}}
+  assert.equal(declarationOnly(pack(JSON.stringify({bindings}))), true)
+  for (const glass of [{rim: 2}, {rim: 1, refraction: 'url(test)'}, {rim: 1, css: 'blur(3px)'}]) {
+    assert.throws(() => pack(JSON.stringify({bindings: {chrome: {glass}}})), /Invalid plugin theme/)
+  }
+})
