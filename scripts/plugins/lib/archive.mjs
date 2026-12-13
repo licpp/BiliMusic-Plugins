@@ -4,7 +4,7 @@ import {RUNTIME_LIMITS} from './limits.mjs'
 import * as theme from './theme.mjs'
 
 const {isPackagePath, manifestResources, validateManifest} = contract
-const {ICON_THEME_LIMIT, validateIconThemeDocument, THEME_ASSET_SLOTS, THEME_LIMITS, validateThemeDocument, validThemeAsset} = theme
+const {ICON_THEME_LIMIT, validateIconThemeDocument, THEME_ASSET_SLOTS, THEME_LIMITS, parseThemeDocument, checkMaterialVersion, validThemeAsset} = theme
 
 export const LIMITS = Object.freeze({archive: 16 * 1024 * 1024, expanded: 64 * 1024 * 1024, files: 2048, manifest: 64 * 1024})
 const localSignature = 0x04034b50
@@ -78,7 +78,8 @@ function verifyFiles(files) {
   for (const theme of manifest.contributes?.themes ?? []) {
     const source = files.get(theme.entry)
     check(source.length <= THEME_LIMITS.document, `Theme document exceeds its size limit: ${theme.entry}`)
-    const document = validateThemeDocument(JSON.parse(textDecoder.decode(source)))
+    const document = parseThemeDocument(textDecoder.decode(source))
+    checkMaterialVersion(document, manifest.minAppVersion)
     const paths = new Set()
     let total = 0
     for (const kind of Object.keys(THEME_ASSET_SLOTS)) {

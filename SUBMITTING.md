@@ -32,7 +32,9 @@ bilimusic-plugin dev
 
 ## 主题材质
 
-[主题材质示例](https://github.com/licpp/BiliMusic-Desktop/blob/main/docs/plugin-platform/THEME_MATERIALS.md)可跟随当前播放封面。使用含 `material` 的主题时，插件清单和投稿版本记录的 `minAppVersion` 均须至少为 `0.6.0`。可使用 `@bilimusic/plugin-tools@1.3.0` 和 `@bilimusic/plugin-sdk@1.5.0` 或对应的仓库源码构建。已有主题升级时保留旧版本。
+[主题材质示例](https://github.com/licpp/BiliMusic-Desktop/blob/main/docs/plugin-platform/THEME_MATERIALS.md)可跟随当前播放封面。使用基础 `material` 字段时，插件清单和投稿版本记录的 `minAppVersion` 均须至少为 `0.6.0`。可使用 `@bilimusic/plugin-tools@1.3.0` 和 `@bilimusic/plugin-sdk@1.5.0` 或对应的仓库源码构建。已有主题升级时保留旧版本。
+
+使用圆角、描边、填充、阴影、分隔线或 `values`、`recipes`、`bindings` 时，清单和投稿记录的 `minAppVersion` 均须至少为 `0.6.2`。扩展字段需使用配套的新工具构建，基础材质无需迁移。校验器拒绝自定义 CSS、重复键、循环引用和超限效果。零权限声明式主题沿用原有审核规则。
 
 只含 `light`、`dark`、`material` 的主题 JSON 可按 L0 规则审核。封面由宿主处理，不需要播放或网络权限。资源、作者归属和权限校验继续生效，受控组织的投稿需要维护者审核。
 

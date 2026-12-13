@@ -5,7 +5,7 @@ import {isDeepStrictEqual, parseArgs} from 'node:util'
 import {parse as parseHtml} from 'parse5'
 import {PERMISSIONS} from './lib/contract.mjs'
 import {scanJs, walk} from './lib/submission-js.mjs'
-import {validateIconThemeDocument, validateThemeDocument} from './lib/theme.mjs'
+import {validateIconThemeDocument, parseThemeDocument, checkMaterialVersion} from './lib/theme.mjs'
 import {sandboxSmoke} from './sandbox-smoke.mjs'
 import {downloadReleaseAsset} from './lib/release-asset.mjs'
 import {readSourceAuthors, verifyExecutableManifest} from './catalog.mjs'
@@ -189,9 +189,13 @@ export function declarationOnly({manifest, files}) {
     if (path === 'manifest.json') continue
     try {
       if (themes.has(path)) {
-        const document = JSON.parse(decode.decode(bytes))
-        if (iconTheme) validateIconThemeDocument(document, bytes.length)
-        else if (Object.keys(validateThemeDocument(document)).some(key => !['light', 'dark', 'material'].includes(key))) return false
+        const text = decode.decode(bytes)
+        if (iconTheme) validateIconThemeDocument(JSON.parse(text), bytes.length)
+        else {
+          const document = parseThemeDocument(text)
+          checkMaterialVersion(document, manifest.minAppVersion)
+          if (Object.keys(document).some(key => !['light', 'dark', 'material', 'recipes', 'values', 'bindings'].includes(key))) return false
+        }
       } else if (/\.(?:png|jpe?g|webp)$/iu.test(path)) {
         if (!imageMatches(path, bytes)) return false
       } else if (/(?:^|\/)(?:NOTICE\.txt|LICENSE(?:\.txt)?|README\.md)$/u.test(path)) {
