@@ -14,6 +14,126 @@
   "supportUrl": "https://github.com/roc0838/bilimusic-netease-all/issues",
   "releases": [
     {
+      "version": "1.1.0",
+      "format": "bmplugin/1",
+      "hostApiVersion": 2,
+      "minAppVersion": "0.6.1",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "permissions": [
+        {
+          "name": "accounts.connect",
+          "scope": {
+            "providers": [
+              "netease"
+            ]
+          }
+        },
+        {
+          "name": "accounts.request",
+          "scope": {
+            "routes": [
+              "netease.cloud-songs",
+              "netease.user-playlists",
+              "netease.playlist-detail",
+              "netease.song-detail",
+              "netease.daily-songs"
+            ]
+          }
+        },
+        {
+          "name": "http.request",
+          "required": false,
+          "scope": {
+            "allow": [
+              {
+                "origin": "https://p1.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p2.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p3.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p4.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "views.open",
+          "scope": {
+            "renderers": [
+              "standard"
+            ]
+          }
+        },
+        {
+          "name": "views.contribute"
+        },
+        {
+          "name": "extensions.provide",
+          "scope": {
+            "contracts": [
+              "bilimusic.content.browse"
+            ]
+          }
+        },
+        {
+          "name": "catalog.search",
+          "scope": {
+            "providers": [
+              "bilibili"
+            ],
+            "kinds": [
+              "video"
+            ]
+          }
+        },
+        {
+          "name": "player.control",
+          "scope": {
+            "actions": [
+              "play"
+            ]
+          }
+        }
+      ],
+      "changelog": [
+        "入口改为搜索页卡片（explore.cards），点击打开标准页，与官方每日推荐、音乐榜一致。",
+        "标准页改为原生组件实现（Tabs + TrackList），云盘 / 我的歌单 / 每日推荐共用一页，歌单可下钻查看曲目。",
+        "目录读取改为按游标懒加载，首屏只取一页，不再整库预读。",
+        "补齐 player.control 与 catalog.search 授权，修复点击无法播放的问题。"
+      ],
+      "releaseUrl": "https://github.com/roc0838/bilimusic-netease-all/releases/download/plugin-roc0838.netease-all-v1.1.0/roc0838.netease-all-1.1.0.bmplugin",
+      "sha256": "e4e4f9af8c8c9e89e0926bba5ef310eb5dff6deeb593903b14091cb654e57c21",
+      "size": 137338
+    },
+    {
       "version": "1.0.0",
       "format": "bmplugin/1",
       "hostApiVersion": 2,
