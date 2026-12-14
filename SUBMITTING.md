@@ -47,6 +47,14 @@ bilimusic-plugin dev
 
 测试会拒绝与 meta 记录不一致的副本，避免两仓校验规则悄悄漂移。
 
+## 投稿检查范围
+
+在收录仓运行 `npm ci --ignore-scripts`，再用 `node scripts/plugins/sandbox-smoke.mjs /path/to/plugin.bmplugin` 复现沙箱检查。完整 PR 检查用 `node scripts/plugins/check-submission.mjs <base-sha> <head-sha> --pr-author <github-login>`，包含独立于沙箱的清单、服务路由最低版本、发布包摘要与静态检查。
+
+- 静态风险未排除时跳过执行。沙箱使用锁定的官方 SDK，模拟已连接账号、空存储及内置服务投影，不联网、不使用真实凭据。声明的命令逐个触发，跟进打开的目录、子目录、游标分页、可达的播放解析及歌词搜索。每次最多探索 24 个目录，每个最多 3 页，合计最多 32 页，最多记录 32 项发现。
+- 新包的明确契约错误会阻断。历史包仅改资料时，新探测结果供复核。报告中 `partial` 表示需要复核，例如用户选择、界面和事件、外部服务、顺序清单重读、部分明细或超出探测上限。`passed` 只说明已执行路径通过。源码与发行包能否复现、真实登录和业务结果仍需人工判断。
+- 维护者同步宿主时，将正式版本的 `src/services/applicationServiceRoutes.json` 复制到 `scripts/plugins/lib/`，按首次可用版本更新 `route-versions.json`。当前基线是 0.6.0（既有路由不追溯更早下限），增量来自 [0.6.1](https://github.com/licpp/BiliMusic-Desktop/commit/4cebc68b3865b793899447aaf2e2a97d30765c24)。同步 SDK 时一起更新精确版本和锁文件，再运行 `node --test scripts/tests/*.mjs`。
+
 ## 准备 PR
 
 先构建并测试，在插件源码仓库发布 GitHub Release，显式上传公开的 `.bmplugin` 资产。使用已登录的 GitHub CLI 按构建方式投稿。
