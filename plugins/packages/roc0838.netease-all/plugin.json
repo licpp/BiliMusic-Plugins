@@ -1,0 +1,112 @@
+{
+  "id": "roc0838.netease-all",
+  "name": "网易云音乐全家桶",
+  "description": "用已登录的网易云音乐账号，在 BiliMusic 内浏览音乐云盘、我的歌单和每日推荐，并支持整列表连续播放。",
+  "author": "roc0838",
+  "category": "tool",
+  "keywords": [
+    "网易云",
+    "云盘",
+    "歌单",
+    "每日推荐"
+  ],
+  "repository": "https://github.com/roc0838/bilimusic-netease-all",
+  "supportUrl": "https://github.com/roc0838/bilimusic-netease-all/issues",
+  "releases": [
+    {
+      "version": "1.0.0",
+      "format": "bmplugin/1",
+      "hostApiVersion": 2,
+      "minAppVersion": "0.6.0",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "permissions": [
+        {
+          "name": "accounts.connect",
+          "scope": {
+            "providers": [
+              "netease"
+            ]
+          }
+        },
+        {
+          "name": "accounts.request",
+          "scope": {
+            "routes": [
+              "netease.cloud-songs",
+              "netease.user-playlists",
+              "netease.playlist-detail",
+              "netease.song-detail",
+              "netease.daily-songs"
+            ]
+          }
+        },
+        {
+          "name": "http.request",
+          "required": false,
+          "scope": {
+            "allow": [
+              {
+                "origin": "https://p1.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p2.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p3.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p4.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "views.open",
+          "scope": {
+            "renderers": [
+              "standard"
+            ]
+          }
+        },
+        {
+          "name": "extensions.provide",
+          "scope": {
+            "contracts": [
+              "bilimusic.content.browse"
+            ]
+          }
+        }
+      ],
+      "changelog": [
+        "首次发布：网易云云盘 / 我的歌单 / 每日推荐，支持整列表连续播放。"
+      ],
+      "releaseUrl": "https://github.com/roc0838/bilimusic-netease-all/releases/download/plugin-roc0838.netease-all-v1.0.0/roc0838.netease-all-1.0.0.bmplugin",
+      "sha256": "ab56db705255d542bffe82bb3fd81423d6e45b4c3d907c34470d6d7cee4d2447",
+      "size": 12817
+    }
+  ]
+}
