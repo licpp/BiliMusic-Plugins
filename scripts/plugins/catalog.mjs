@@ -115,11 +115,65 @@ function indexProjection(index) {
   return {...index, authors, plugins}
 }
 
+const featuredIdPattern = /^[a-z][a-z0-9-]{0,47}\.[a-z][a-z0-9-]{0,47}$/
+
+function isExamplePlugin(plugin) {
+  return plugin.id.startsWith('bilimusic-examples.') || plugin.author === 'bilimusic-examples'
+}
+
+function validateFeaturedIds(featured) {
+  if (featured === undefined) return []
+  if (!Array.isArray(featured)) throw new Error('Invalid source registry featured list')
+  const seen = new Set()
+  for (const id of featured) {
+    if (typeof id !== 'string' || !featuredIdPattern.test(id) || seen.has(id)) {
+      throw new Error(`Invalid featured plugin id: ${String(id)}`)
+    }
+    seen.add(id)
+  }
+  return featured
+}
+
+function interleaveByAuthor(plugins) {
+  const byAuthor = new Map()
+  for (const plugin of [...plugins].sort((left, right) => left.id.localeCompare(right.id))) {
+    const bucket = byAuthor.get(plugin.author) ?? []
+    bucket.push(plugin)
+    byAuthor.set(plugin.author, bucket)
+  }
+  const authors = [...byAuthor.keys()].sort()
+  const ordered = []
+  for (let round = 0; ordered.length < plugins.length; round++) {
+    for (const author of authors) {
+      const bucket = byAuthor.get(author)
+      if (round < bucket.length) ordered.push(bucket[round])
+    }
+  }
+  return ordered
+}
+
+export function orderCatalogPlugins(plugins, featured = []) {
+  const byId = new Map(plugins.map(plugin => [plugin.id, plugin]))
+  const seen = new Set()
+  const curated = []
+  for (const id of featured) {
+    const entry = byId.get(id)
+    if (!entry || seen.has(id)) continue
+    seen.add(id)
+    curated.push(entry)
+  }
+  const remaining = plugins.filter(plugin => !seen.has(plugin.id))
+  const practical = interleaveByAuthor(remaining.filter(plugin => !isExamplePlugin(plugin)))
+  const examples = remaining.filter(isExamplePlugin).sort((left, right) => left.id.localeCompare(right.id))
+  return [...curated, ...practical, ...examples]
+}
+
 async function readRegistry(source, revision, expiresAt, desktopOnly = false, publishedAsset) {
   const registry = await readJson(join(source, 'registry.json'), packageLimit)
-  if (registry?.schemaVersion !== 1 || Object.keys(registry).some(field => !['schemaVersion', 'revoked', 'serviceDescriptors'].includes(field))) {
+  if (registry?.schemaVersion !== 1 || Object.keys(registry).some(field => !['schemaVersion', 'featured', 'revoked', 'serviceDescriptors'].includes(field))) {
     throw new Error('Invalid source registry')
   }
+  const featured = validateFeaturedIds(registry.featured)
   const authors = await readSourceAuthors(source)
   const registeredAuthors = new Map(authors.map(author => [author.id, author]))
   const ownership = new Map()
@@ -178,18 +232,22 @@ async function readRegistry(source, revision, expiresAt, desktopOnly = false, pu
     })
   )
 
+  const orderedPlugins = orderCatalogPlugins(
+    plugins.filter(Boolean).map(plugin => ({...plugin, releases: plugin.releases.map(release => ({format: 'declaration/1', hostApiVersion: 1, ...release}))})),
+    featured
+  )
   const desktop = {
     schemaVersion: 3,
     signingEpoch: 0,
     revision,
     expiresAt,
     authors: authors.map(({organization, maintainers, ...author}) => author),
-    plugins: plugins.filter(Boolean).map(plugin => ({...plugin, releases: plugin.releases.map(release => ({format: 'declaration/1', hostApiVersion: 1, ...release}))})),
+    plugins: orderedPlugins,
     revoked: (registry.revoked ?? []).filter(entry => !declarations.has(`${entry?.id}/${entry?.version}`)),
     serviceDescriptors: registry.serviceDescriptors ?? []
   }
   validateCatalogV3(desktop)
-  if (desktopOnly) return {desktop, content, authors, ownership, releaseUrls}
+  if (desktopOnly) return {desktop, content, authors, ownership, releaseUrls, featured}
   const catalog = legacyProjection(desktop)
   validateCatalog(catalog)
   return {catalog, desktop, content}
@@ -714,7 +772,7 @@ export async function buildDesktopV4({source, output, privateKey, recoveryPublic
     }
     floor = prior.catalog
   }
-  const {desktop, content, authors, ownership, releaseUrls} = await readRegistry(source, revision, expiresAt, true, (plugin, release) => {
+  const {desktop, content, authors, ownership, releaseUrls, featured} = await readRegistry(source, revision, expiresAt, true, (plugin, release) => {
     const bytes = retained.get(getPackagePath(plugin, release))
     if (bytes?.length === release.size) return bytes
   })
@@ -745,8 +803,7 @@ export async function buildDesktopV4({source, output, privateKey, recoveryPublic
         if (hosted) releaseUrls.set(`${wire.id}/${release.version}`, hosted)
       }
     }
-    const orderedIds = [...entries.keys()].sort()
-    desktop.plugins = orderedIds.map(id => entries.get(id))
+    desktop.plugins = orderCatalogPlugins([...entries.values()], featured)
   }
   if (floor && retainRevocations) {
     const known = new Set(desktop.revoked.map(({id, version}) => `${id}/${version}`))
