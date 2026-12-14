@@ -1,0 +1,41 @@
+{
+  "name": "Glass 淡雅",
+  "description": "把当前封面模糊成背景，顶栏、卡片与播放栏做成半透明玻璃；浅色霜白纱、深色暗夜玻璃。",
+  "category": "theme",
+  "keywords": [
+    "外观",
+    "主题",
+    "玻璃",
+    "毛玻璃",
+    "模糊",
+    "封面"
+  ],
+  "id": "navo.glass",
+  "author": "navo",
+  "repository": "https://github.com/navostone/bilimusic-themes",
+  "supportUrl": "https://github.com/navostone/bilimusic-themes",
+  "releases": [
+    {
+      "version": "3.0.11",
+      "format": "bmplugin/1",
+      "hostApiVersion": 1,
+      "minAppVersion": "0.6.2",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "permissions": [],
+      "changelog": [
+        "3.0.11：首个公开版本。基于 0.6.2 声明式材质：圆角 16/26、1px 内描边、边缘光与共享玻璃层；浅色霜白纱、深色暗夜玻璃；背景取当前播放封面并随歌曲变化。"
+      ],
+      "releaseUrl": "https://github.com/navostone/bilimusic-themes/releases/download/v3.0.11/navo.glass-3.0.11.bmplugin",
+      "sha256": "032587221e5033ee43cccf786bafe4c87c2e1e52c8fa3b7e914810ffdd7a4e34",
+      "size": 2082
+    }
+  ]
+}
