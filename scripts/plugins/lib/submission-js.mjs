@@ -1,5 +1,5 @@
 import {parse} from 'acorn'
-import {EVENTS, METHODS} from './contract.mjs'
+import {EVENTS, METHODS} from '@bilimusic/plugin-sdk/contract'
 
 const network = new Set(['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'sendBeacon'])
 const runtime = new Set(['process', 'require', 'child_process', 'Deno', 'Bun'])

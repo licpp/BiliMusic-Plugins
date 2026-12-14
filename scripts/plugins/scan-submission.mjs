@@ -3,13 +3,14 @@ import {join, resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {isDeepStrictEqual, parseArgs} from 'node:util'
 import {parse as parseHtml} from 'parse5'
-import {PERMISSIONS} from './lib/contract.mjs'
+import {PERMISSIONS} from '@bilimusic/plugin-sdk/contract'
+import versions from './lib/route-versions.json' with {type: 'json'}
 import {scanJs, walk} from './lib/submission-js.mjs'
 import {validateIconThemeDocument, validateThemeDocument} from './lib/theme.mjs'
 import {sandboxSmoke} from './sandbox-smoke.mjs'
 import {downloadReleaseAsset} from './lib/release-asset.mjs'
 import {readSourceAuthors, verifyExecutableManifest} from './catalog.mjs'
-import {assetLimit, compareVersions, executablePackageLimit, getAssetPaths, packageLimit, validatePluginEntry, sourcePluginPublisher} from './schema.mjs'
+import {assetLimit, compareVersions, executablePackageLimit, getAssetPaths, packageLimit, validatePluginEntry, validateServiceReferences, sourcePluginPublisher} from './schema.mjs'
 
 const protectedFiles = ['organizations.json', 'registry.json']
 // Allowlist local read scopes. Unknown/new permissions need manual review.
@@ -143,7 +144,7 @@ const sameBytes = (one, two) => one?.equals(two ?? Buffer.alloc(0)) ?? !two
 export function submissionResult({classification = 'routine-update', failures = [], warnings = [], checks = [], highRisk = [], mergeBlocks = []} = {}) {
   const reasons = [...new Set([
     ...(failures.length ? ['提交包含阻断项'] : []),
-    ...(warnings.length ? ['提交包含安全复核告警'] : []),
+    ...(warnings.length ? ['存在需人工复核的检查结果'] : []),
     ...highRisk, ...mergeBlocks
   ])]
   const risk_level = failures.length || warnings.length || [...highRisk].length ? 'L2' : reasons.length ? 'L1' : 'L0'
@@ -217,6 +218,23 @@ async function checkAssets(source, plugin) {
   }
 }
 
+// First appearance in the released host. Baseline routes predate our version snapshots.
+function checkRoutes(release, descriptors, label, failures, warnings) {
+  try { validateServiceReferences(release, descriptors) }
+  catch { failures.push(`${label}: 服务或路由未在宿主及市场描述中注册`) }
+  for (const permission of release.permissions) {
+    if (permission.name !== 'accounts.request') continue
+    for (const [version, routes] of Object.entries(versions)) {
+      if (version === 'baseline' || compareVersions(release.minAppVersion, version) >= 0) continue
+      const newer = routes.filter(route => permission.scope?.routes.includes(route))
+      if (!newer.length) continue
+      const message = `${label}: ${newer.join('、')} 需要宿主 ${version}，声明最低版本为 ${release.minAppVersion}`
+      if (permission.required === false) warnings.push(message + '，请核对可选能力降级')
+      else failures.push(message)
+    }
+  }
+}
+
 export async function scanSubmission({baseline, source, allowOrganizationUpdates = false, allowOfficialPackages = false, fetchAsset, checkRepository = publicRepository, prAuthor, changedAssets = []}) {
   const failures = []
   const warnings = []
@@ -233,6 +251,8 @@ export async function scanSubmission({baseline, source, allowOrganizationUpdates
     }
     if (failures.length) return finish()
     const [before, after] = await Promise.all([baseline, source].map(loadRegistry))
+    const registry = await readBounded(join(baseline, 'registry.json'), packageLimit, true)
+    const descriptors = registry ? JSON.parse(registry).serviceDescriptors ?? [] : []
     const repositories = new Map()
     const isPublic = repository => {
       if (!repositories.has(repository)) repositories.set(repository, checkRepository(repository))
@@ -299,6 +319,7 @@ export async function scanSubmission({baseline, source, allowOrganizationUpdates
         const label = `${id}@${release.version}`
         const latest = previous?.releases[0]
         if (added.length && latest && compareVersions(release.version, latest.version) <= 0) failures.push(`${label}: new version must be newer than current release`)
+        if (added.length) checkRoutes(release, descriptors, label, failures, warnings)
         const rows = permissionDiff(latest, release)
         const permissions = names(release)
         if (permissions.some(sensitive)) highRisk.add('包含敏感权限或非本地只读权限')
@@ -331,6 +352,9 @@ export async function scanSubmission({baseline, source, allowOrganizationUpdates
             highRisk.add('首次提交的可执行插件使用非只读能力')
           }
           check.smoke = scan.failures.length || scan.warnings.length ? {status: 'skipped', reason: '静态风险需人工复核'} : await sandboxSmoke(archive)
+          const violations = added.length ? failures : warnings
+          for (const message of check.smoke.failures ?? []) violations.push(`${label}: ${message}`)
+          for (const message of check.smoke.warnings ?? []) warnings.push(`${label}: ${message}`)
           if (check.smoke.status === 'failed') warnings.push(`${label}: sandbox smoke failed · ${check.smoke.reason}`)
         } catch (error) {
           const safe = /^Release asset (?:size or SHA-256 mismatch|download failed \(HTTP \d{3} or invalid size\)|exceeds its declared size)$/u
@@ -377,7 +401,7 @@ export function submissionReport({failures, warnings, checks, risk_level, auto_m
       `- SDK 方法 · ${methods?.join('、') || '无记录'}`,
       `- 外部域名 · ${domains.map(escapeMarkdown).join('、') || '无'}`,
       `- 反混淆 · ${obfuscation?.length ? '命中规则' : obfuscation ? '无告警' : '未完成'}`,
-      `- 沙箱冒烟 · ${smoke ? [smoke.status, smoke.reason].filter(Boolean).join(' · ') : '未完成'}`
+      `- 沙箱冒烟 · ${smoke ? [smoke.status, smoke.reason ?? (smoke.status === 'passed' ? '仅激活' : undefined)].filter(Boolean).join(' · ') : '未完成'}`
     )
     if (rows.length) {
       lines.push('', '| 权限或范围 | 原版本 | 投稿版本 | 变化 |', '| --- | --- | --- | --- |')
