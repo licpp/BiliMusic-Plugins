@@ -1,0 +1,26 @@
+{
+  "baseline": [
+    "bilibili.hotsearch",
+    "bilibili.personalized-feed",
+    "netease.daily-songs",
+    "netease.legacy-daily"
+  ],
+  "0.6.1": [
+    "netease.account-profile",
+    "netease.cloud-songs",
+    "netease.user-playlists",
+    "netease.liked-songs",
+    "netease.recent-songs",
+    "netease.sub-artists",
+    "netease.sub-albums",
+    "netease.playlist-detail",
+    "netease.song-detail",
+    "netease.album-detail",
+    "netease.artist-songs",
+    "netease.daily-playlists",
+    "netease.personal-fm",
+    "netease.similar-songs",
+    "netease.toplist",
+    "netease.search"
+  ]
+}

@@ -400,3 +400,36 @@ test('material themes require 0.6.0 and remain declarative under the same owners
     assert.throws(() => make(invalid), /Invalid plugin theme/)
   }
 })
+
+test('submission checks released service scopes independently of reachable code', async t => {
+  const fixtures = await fixture(t)
+  for (const [route, required, minAppVersion, blocked, review] of [
+    ['netease.search', true, '0.6.0', true, false],
+    ['netease.search', false, '0.6.0', false, true],
+    ['netease.search', true, '0.6.1', false, false],
+    ['netease.daily-songs', true, '0.6.0', false, false],
+    ['missing.route', true, '0.6.1', true, false]
+  ]) {
+    const candidate = release('1.0.0', [{name: 'accounts.request', required, scope: {routes: [route]}}], {manifest: {minAppVersion}})
+    await fixtures.setPlugin([candidate.metadata])
+    const result = await fixtures.scan(candidate)
+    assert.equal(result.failures.length > 0, blocked, JSON.stringify(result.failures))
+    assert.equal(result.warnings.some(item => item.includes('可选能力')), review)
+    if (blocked) assert.match(result.failures.join(), /需要宿主 0.6.1|未在宿主/)
+  }
+})
+
+test('a caught SDK error in a command blocks a new archive and is named in the report', async t => {
+  const fixtures = await fixture(t)
+  const candidate = release('1.0.0', [{name: 'player.read'}], {
+    manifest: {contributes: {commands: [{id: 'playback', title: 'Playback', placements: ['plugin.tools']}]}},
+    code: `export function activate(sdk) {
+      sdk.commands.bind('playback', async () => { try { await sdk.player.getState({signal: undefined}) } catch {} })
+    }`
+  })
+  await fixtures.setPlugin([candidate.metadata])
+  const result = await fixtures.scan(candidate)
+  assert.match(result.failures.join(), /playback · player.getState · SDK/)
+  assert.match(submissionReport(result), /invalid · 尝试命令 1\/1/)
+  assert.equal(result.auto_merge_eligible, false)
+})

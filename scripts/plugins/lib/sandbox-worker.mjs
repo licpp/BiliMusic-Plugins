@@ -6,7 +6,7 @@ let phase = 'error'
 const chunks = []
 for await (const chunk of process.stdin) chunks.push(chunk)
 try {
-  const {entry, sources, methods} = JSON.parse(Buffer.concat(chunks))
+  const {entry, sources, trusted, config} = JSON.parse(Buffer.concat(chunks))
   const context = createContext(Object.create(null), {
     codeGeneration: {strings: false, wasm: false},
     microtaskMode: 'afterEvaluate'
@@ -14,46 +14,31 @@ try {
   const run = source => runInContext(source, context, {timeout})
   // Everything visible to the guest, including its mock functions and errors,
   // is created in its own realm. No host closures or promises cross into it.
-  const start = run(`(() => {
-    let denied = false
-    let outcome = 'activation'
-    const unavailable = () => { denied = true; throw new ReferenceError('Unavailable capability') }
-    const sdk = Object.create(null)
-    for (const [name, allowed] of Object.entries(${JSON.stringify(methods)})) {
-      const [namespace, method] = name.split('.')
-      sdk[namespace] ??= Object.create(null)
-      sdk[namespace][method] = allowed ? () => undefined : unavailable
+  async function evaluate(files, root) {
+    const modules = new Map()
+    function load(path) {
+      if (!Object.hasOwn(files, path)) throw new Error('Unavailable module')
+      if (!modules.has(path)) modules.set(path, new SourceTextModule(files[path], {context, identifier: path}))
+      return modules.get(path)
     }
-    for (const namespace of Object.values(sdk)) Object.freeze(namespace)
-    sdk.on = () => () => {}
-    Object.freeze(sdk)
-    for (const key of ['process', 'require', '__TAURI__', '__TAURI_INTERNALS__', 'Deno', 'Bun', 'fetch',
-      'XMLHttpRequest', 'WebSocket', 'EventSource', 'navigator']) {
-      Object.defineProperty(globalThis, key, {get: unavailable})
-    }
-    Object.defineProperty(globalThis, '__smokeResult', {value: () => denied ? 'forbidden' : outcome})
-    return activate => {
-      if (typeof activate !== 'function') return
-      Promise.resolve(activate(sdk)).then(() => { outcome = 'passed' }, () => { outcome = 'error' })
-    }
-  })()`)
-  const modules = new Map()
-  function load(path) {
-    if (!Object.hasOwn(sources, path)) throw new Error('Unavailable module')
-    if (!modules.has(path)) modules.set(path, new SourceTextModule(sources[path], {context, identifier: path}))
-    return modules.get(path)
+    const main = load(root)
+    phase = 'forbidden'
+    await main.link((name, from) => {
+      if (!/^\.\.?\//u.test(name)) throw new Error('Unavailable module')
+      return load(posix.normalize(posix.join(posix.dirname(from.identifier), name)))
+    })
+    phase = 'error'
+    const evaluation = main.evaluate({timeout})
+    run('void 0')
+    await evaluation
+    return main
   }
-  const main = load(entry)
-  phase = 'forbidden'
-  await main.link((name, from) => {
-    if (!/^\.\.?\//u.test(name)) throw new Error('Unavailable module')
-    return load(posix.normalize(posix.join(posix.dirname(from.identifier), name)))
-  })
-  phase = 'error'
-  // Attach host Promise handlers, then drain the isolated microtask queue.
-  const evaluation = main.evaluate({timeout})
-  run('void 0')
-  await evaluation
+  // Separate module maps prevent archive paths from replacing or importing the harness.
+  const probe = await evaluate(trusted, 'sandbox-probe.mjs')
+  context.__prepare = probe.namespace.prepare
+  const start = run(`__prepare(JSON.parse(${JSON.stringify(JSON.stringify(config))}))`)
+  delete context.__prepare
+  const main = await evaluate(sources, entry)
   context.__smokeStart = start
   context.__smokeActivate = main.namespace.activate
   try {
@@ -62,7 +47,8 @@ try {
     if (run('__smokeResult()') === 'forbidden') phase = 'forbidden'
     throw error
   }
-  phase = run('__smokeResult()')
+  const result = run('__smokeResult()')
+  if (typeof result === 'string') phase = result
 } catch (error) {
   if (error?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT') phase = 'timeout'
   else if (error?.name === 'ReferenceError') phase = 'forbidden'
