@@ -17,7 +17,7 @@
       "version": "1.0.0",
       "format": "bmplugin/1",
       "hostApiVersion": 2,
-      "minAppVersion": "0.6.0",
+      "minAppVersion": "0.6.1",
       "platforms": [
         "macos",
         "windows",
@@ -105,8 +105,8 @@
         "首次发布：网易云云盘 / 我的歌单 / 每日推荐，支持整列表连续播放。"
       ],
       "releaseUrl": "https://github.com/roc0838/bilimusic-netease-all/releases/download/plugin-roc0838.netease-all-v1.0.0/roc0838.netease-all-1.0.0.bmplugin",
-      "sha256": "f41fb7e059349519122c1896559eef8e115eb34ead192d97ca4b1a8f66bc5960",
-      "size": 16019
+      "sha256": "e5896d9b1b145ba0e76a98c923380dde7f7400d929c6c5e3f062a94586859ddc",
+      "size": 17291
     }
   ]
 }
