@@ -1,6 +1,21 @@
 {
   "schemaVersion": 1,
+  "featured": [
+    "bilimusic.daily",
+    "roc0838.netease-all",
+    "licpp.music-charts",
+    "navo.glass",
+    "bilimusic.bili",
+    "bilimusic.netease"
+  ],
   "revoked": [
-    {"id": "bilimusic-examples.material-icons", "version": "1.0.0"}
+    {
+      "id": "bilimusic-examples.material-icons",
+      "version": "1.0.0"
+    },
+    {
+      "id": "licpp.music-charts",
+      "version": "0.2.6"
+    }
   ]
 }

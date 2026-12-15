@@ -193,6 +193,10 @@ export async function runPublication({source, output, dryRun, mode = 'build', re
   const digests = {previous: baseline, next: metadataDigests(candidate)}
   const payload = {}
   for (const path of files) {
+    // publish-website.py copies the verified active release before writing staged
+    // files and re-verifies every file digest on activation. Skip unchanged assets
+    // so SSH staging stays proportional to the release delta instead of full history.
+    if (!metadata.includes(path) && active.fileDigests[path] === next[path]) continue
     payload[path] = {hash: next[path], content: (await readFile(join(output, path))).toString('base64')}
   }
   const staged = await remote.website('stage', {...digests, files: payload})

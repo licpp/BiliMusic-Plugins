@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {test} from 'node:test'
 import {fileURLToPath} from 'node:url'
-import {buildCatalog, buildDesktopV4, createDesktopTrust, getPublicKeyBytes, verifyDesktopV4Distribution, verifyDesktopV4Snapshot, verifyDistribution} from '../plugins/catalog.mjs'
+import {buildCatalog, buildDesktopV4, createDesktopTrust, getPublicKeyBytes, orderCatalogPlugins, verifyDesktopV4Distribution, verifyDesktopV4Snapshot, verifyDistribution} from '../plugins/catalog.mjs'
 import {compareVersions, getPackagePath, validatePluginEntry, validatePluginManifest} from '../plugins/schema.mjs'
 
 import {buildPluginArchive} from '../plugins/lib/archive.mjs'
@@ -277,4 +277,33 @@ test('V4 mirrors preserve compatible legacy and extended releases for the same p
   await writeFile(index, JSON.stringify(altered))
   await assert.rejects(verify(mirror), /index differs/)
   assert.deepEqual(await verify(primary), original)
+})
+
+test('catalog ordering places featured plugins first, interleaves remaining authors, and demotes examples', () => {
+  const sample = [
+    {id: 'bilimusic-examples.cover-glass', author: 'bilimusic'},
+    {id: 'bilimusic-examples.lantern', author: 'bilimusic-examples'},
+    {id: 'bilimusic.bili', author: 'bilimusic'},
+    {id: 'bilimusic.daily', author: 'bilimusic'},
+    {id: 'bilimusic.qq', author: 'bilimusic'},
+    {id: 'navo.glass', author: 'navo'},
+    {id: 'navo.nocturne', author: 'navo'},
+    {id: 'navo.nord', author: 'navo'},
+    {id: 'roc0838.netease-all', author: 'roc0838'}
+  ]
+  const ordered = orderCatalogPlugins(sample, ['bilimusic.daily', 'roc0838.netease-all', 'navo.glass', 'missing.plugin'])
+  assert.deepEqual(
+    ordered.map(item => item.id),
+    [
+      'bilimusic.daily',
+      'roc0838.netease-all',
+      'navo.glass',
+      'bilimusic.bili',
+      'navo.nocturne',
+      'bilimusic.qq',
+      'navo.nord',
+      'bilimusic-examples.cover-glass',
+      'bilimusic-examples.lantern'
+    ]
+  )
 })
