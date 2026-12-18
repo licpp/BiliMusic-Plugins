@@ -1,0 +1,724 @@
+{
+  "schemaVersion": 1,
+  "description": "Shared release compatibility samples for the market and desktop client. Host tests consume each case with pluginReleases(snapshot, plugins[plugin]) and pluginCapability(snapshot, permission, requirements, authorized). Market tests map snapshot fields plus catalog.revoked into pluginReleases/releaseIncompatibility options.",
+  "cases": [
+    {
+      "id": "mixed-page-keeps-standard-renderer",
+      "plugin": "community.mixed-page",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": [],
+        "webViewVersion": "74"
+      },
+      "expected": {"latest": "2.0.0", "installable": "2.0.0", "incompatible": null}
+    },
+    {
+      "id": "mixed-page-falls-back-for-older-client",
+      "plugin": "community.mixed-page",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "car",
+        "appVersion": "0.5.4",
+        "executableHost": true,
+        "executablePermissions": [],
+        "webViewVersion": "74"
+      },
+      "expected": {"latest": "2.0.0", "installable": "1.0.0", "incompatible": null}
+    },
+    {
+      "id": "mixed-page-requires-native-runtime",
+      "plugin": "community.mixed-page",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": false,
+        "executablePermissions": [],
+        "webViewVersion": "74"
+      },
+      "expected": {"latest": "2.0.0", "installable": null, "incompatible": "runtime"}
+    },
+    {
+      "id": "mixed-page-falls-back-when-newer-revoked",
+      "plugin": "community.mixed-page",
+      "snapshot": {
+        "catalog": {"revoked": [{"id": "community.mixed-page", "version": "2.0.0"}]},
+        "status": "online",
+        "installed": [],
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": [],
+        "webViewVersion": "74"
+      },
+      "expected": {"latest": "1.0.0", "installable": "1.0.0", "incompatible": null}
+    },
+    {
+      "id": "mixed-page-ignores-revoked-older",
+      "plugin": "community.mixed-page",
+      "snapshot": {
+        "catalog": {"revoked": [{"id": "community.mixed-page", "version": "1.0.0"}]},
+        "status": "online",
+        "installed": [],
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": [],
+        "webViewVersion": "74"
+      },
+      "expected": {"latest": "2.0.0", "installable": "2.0.0", "incompatible": null}
+    },
+    {
+      "id": "mixed-page-platform-excluded",
+      "plugin": "community.mixed-page",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "macos",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": []
+      },
+      "expected": {"latest": "2.0.0", "installable": null, "incompatible": "platform"}
+    },
+    {
+      "id": "mixed-page-android-standard-page-ignores-html-minimum",
+      "plugin": "community.mixed-page",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "android",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": [],
+        "webViewVersion": "109"
+      },
+      "expected": {"latest": "2.0.0", "installable": "2.0.0", "incompatible": null}
+    },
+    {
+      "id": "pure-html-selects-compatible-webview",
+      "plugin": "community.pure-html",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": ["views.open"],
+        "webViewVersion": "110"
+      },
+      "expected": {"latest": "2.0.0", "installable": "2.0.0", "incompatible": null}
+    },
+    {
+      "id": "pure-html-accepts-webview-trailing-zeros",
+      "plugin": "community.pure-html",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": ["views.open"],
+        "webViewVersion": "110.0.0"
+      },
+      "expected": {"latest": "2.0.0", "installable": "2.0.0", "incompatible": null}
+    },
+    {
+      "id": "pure-html-falls-back-on-old-webview",
+      "plugin": "community.pure-html",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": ["views.open"],
+        "webViewVersion": "74"
+      },
+      "expected": {"latest": "2.0.0", "installable": "1.0.0", "incompatible": null}
+    },
+    {
+      "id": "pure-html-falls-back-when-webview-unknown",
+      "plugin": "community.pure-html",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": ["views.open"]
+      },
+      "expected": {"latest": "2.0.0", "installable": "1.0.0", "incompatible": null}
+    },
+    {
+      "id": "pure-html-requires-native-views-permission",
+      "plugin": "community.pure-html",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": [],
+        "webViewVersion": "110"
+      },
+      "expected": {"latest": "2.0.0", "installable": "1.0.0", "incompatible": null}
+    },
+    {
+      "id": "pure-html-only-incompatible-webview",
+      "plugin": "community.pure-html-only",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": ["views.open"],
+        "webViewVersion": "74"
+      },
+      "expected": {"latest": "2.0.0", "installable": null, "incompatible": "webView"}
+    },
+    {
+      "id": "pure-html-only-incompatible-capability",
+      "plugin": "community.pure-html-only",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": [],
+        "webViewVersion": "110"
+      },
+      "expected": {"latest": "2.0.0", "installable": null, "incompatible": "capability"}
+    },
+    {
+      "id": "mixed-standard-page-does-not-relax-other-required-permission",
+      "plugin": "community.mixed-required",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": ["views.open"],
+        "webViewVersion": "74"
+      },
+      "expected": {"latest": "2.0.0", "installable": "1.0.0", "incompatible": null}
+    },
+    {
+      "id": "mixed-standard-page-allows-available-native-permission",
+      "plugin": "community.mixed-required",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": ["files.read"],
+        "webViewVersion": "74"
+      },
+      "expected": {"latest": "2.0.0", "installable": "2.0.0", "incompatible": null}
+    },
+    {
+      "id": "optional-missing-permission-does-not-block-selection",
+      "plugin": "community.mixed-optional",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": [],
+        "webViewVersion": "74"
+      },
+      "expected": {"latest": "2.0.0", "installable": "2.0.0", "incompatible": null}
+    },
+    {
+      "id": "platform-limited-required-permission-excluded-on-ios",
+      "plugin": "community.platform-permission",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "ios",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": []
+      },
+      "expected": {"latest": "2.0.0", "installable": "2.0.0", "incompatible": null}
+    },
+    {
+      "id": "platform-limited-required-permission-missing-on-macos",
+      "plugin": "community.platform-permission",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "macos",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": []
+      },
+      "expected": {"latest": "2.0.0", "installable": "1.0.0", "incompatible": null}
+    },
+    {
+      "id": "platform-limited-required-permission-available-on-macos",
+      "plugin": "community.platform-permission",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "macos",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": ["files.write"]
+      },
+      "expected": {"latest": "2.0.0", "installable": "2.0.0", "incompatible": null}
+    },
+    {
+      "id": "required-mcp-remains-unsupported",
+      "plugin": "community.mcp",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "ios",
+        "appVersion": "0.6.2",
+        "executableHost": true,
+        "executablePermissions": ["mcp.serve"]
+      },
+      "expected": {"latest": "2.0.0", "installable": "1.0.0", "incompatible": null}
+    },
+    {
+      "id": "required-mcp-falls-back-without-native-declaration",
+      "plugin": "community.mcp",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "ios",
+        "appVersion": "0.6.2",
+        "executableHost": true,
+        "executablePermissions": []
+      },
+      "expected": {"latest": "2.0.0", "installable": "1.0.0", "incompatible": null}
+    },
+    {
+      "id": "optional-mcp-does-not-block-selection",
+      "plugin": "community.mcp-optional",
+      "snapshot": {
+        "catalog": {"revoked": []},
+        "status": "online",
+        "installed": [],
+        "platform": "ios",
+        "appVersion": "0.6.2",
+        "executableHost": true,
+        "executablePermissions": ["mcp.serve"]
+      },
+      "expected": {"latest": "2.0.0", "installable": "2.0.0", "incompatible": null}
+    }
+  ],
+  "capabilityCases": [
+    {
+      "id": "mixed-standard-view-available",
+      "plugin": "community.mixed-page",
+      "release": "2.0.0",
+      "snapshot": {
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": [],
+        "webViewVersion": "74"
+      },
+      "permission": {"name": "views.open", "scope": {"renderers": ["standard", "webview"]}},
+      "authorized": true,
+      "expected": {"available": true, "granted": true}
+    },
+    {
+      "id": "mixed-standard-view-permission-required",
+      "plugin": "community.mixed-page",
+      "release": "2.0.0",
+      "snapshot": {
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": [],
+        "webViewVersion": "74"
+      },
+      "permission": {"name": "views.open", "scope": {"renderers": ["standard", "webview"]}},
+      "authorized": false,
+      "expected": {"available": true, "granted": false, "reason": "permission_required"}
+    },
+    {
+      "id": "mixed-html-only-view-webview-incompatible",
+      "plugin": "community.mixed-page",
+      "release": "2.0.0",
+      "snapshot": {
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": [],
+        "webViewVersion": "74"
+      },
+      "permission": {"name": "views.open"},
+      "requirements": {"permissions": [{"name": "views.open"}], "minWebView": {"car": "110"}},
+      "authorized": true,
+      "expected": {"available": false, "granted": false, "reason": "webview_incompatible"}
+    },
+    {
+      "id": "pure-html-view-webview-incompatible",
+      "plugin": "community.pure-html",
+      "release": "2.0.0",
+      "snapshot": {
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": ["views.open"],
+        "webViewVersion": "74"
+      },
+      "permission": {"name": "views.open"},
+      "authorized": true,
+      "expected": {"available": false, "granted": false, "reason": "webview_incompatible"}
+    },
+    {
+      "id": "pure-html-view-missing-native-implementation",
+      "plugin": "community.pure-html",
+      "release": "2.0.0",
+      "snapshot": {
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": [],
+        "webViewVersion": "110"
+      },
+      "permission": {"name": "views.open"},
+      "authorized": true,
+      "expected": {"available": false, "granted": false, "reason": "implementation_missing"}
+    },
+    {
+      "id": "pure-html-view-available",
+      "plugin": "community.pure-html",
+      "release": "2.0.0",
+      "snapshot": {
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": ["views.open"],
+        "webViewVersion": "110"
+      },
+      "permission": {"name": "views.open"},
+      "authorized": true,
+      "expected": {"available": true, "granted": true}
+    },
+    {
+      "id": "optional-permission-awaiting-grant",
+      "plugin": "community.mixed-optional",
+      "release": "2.0.0",
+      "snapshot": {
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": ["files.read"],
+        "webViewVersion": "74"
+      },
+      "permission": {"name": "files.read", "required": false},
+      "authorized": false,
+      "expected": {"available": true, "granted": false, "reason": "permission_required"}
+    },
+    {
+      "id": "platform-excluded-permission",
+      "plugin": "community.platform-permission",
+      "release": "2.0.0",
+      "snapshot": {
+        "platform": "ios",
+        "appVersion": "0.6.0",
+        "executableHost": true,
+        "executablePermissions": []
+      },
+      "permission": {"name": "files.write", "platforms": ["macos"]},
+      "authorized": false,
+      "expected": {"available": false, "granted": false, "reason": "platform_excluded"}
+    },
+    {
+      "id": "mcp-serve-missing-implementation",
+      "plugin": "community.mcp",
+      "release": "2.0.0",
+      "snapshot": {
+        "platform": "ios",
+        "appVersion": "0.6.2",
+        "executableHost": true,
+        "executablePermissions": ["mcp.serve"]
+      },
+      "permission": {"name": "mcp.serve"},
+      "authorized": true,
+      "expected": {"available": false, "granted": false, "reason": "implementation_missing"}
+    },
+    {
+      "id": "runtime-disabled-view-missing-implementation",
+      "plugin": "community.mixed-page",
+      "release": "2.0.0",
+      "snapshot": {
+        "platform": "car",
+        "appVersion": "0.6.0",
+        "executableHost": false,
+        "executablePermissions": [],
+        "webViewVersion": "74"
+      },
+      "permission": {"name": "views.open", "scope": {"renderers": ["standard", "webview"]}},
+      "authorized": true,
+      "expected": {"available": false, "granted": false, "reason": "implementation_missing"}
+    }
+  ],
+  "plugins": {
+    "community.mixed-page": {
+      "id": "community.mixed-page",
+      "name": "Mixed Page",
+      "description": "Keeps its standard page when the HTML page requires a newer WebView",
+      "author": "community",
+      "category": "tool",
+      "keywords": ["mixed"],
+      "screenshots": [],
+      "releases": [
+        {
+          "version": "2.0.0",
+          "minAppVersion": "0.6.0",
+          "platforms": ["car", "android"],
+          "permissions": [{"name": "views.open", "scope": {"renderers": ["standard", "webview"]}}],
+          "minWebView": {"car": "110", "android": "110"},
+          "changelog": ["Mixed standard and HTML page"],
+          "format": "bmplugin/1",
+          "hostApiVersion": 2
+        },
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.4.7",
+          "platforms": ["car", "android"],
+          "permissions": [],
+          "changelog": ["Legacy release"],
+          "format": "bmplugin/1",
+          "hostApiVersion": 2
+        }
+      ]
+    },
+    "community.pure-html": {
+      "id": "community.pure-html",
+      "name": "Pure HTML Page",
+      "description": "HTML only page requires a compatible WebView and native views.open",
+      "author": "community",
+      "category": "tool",
+      "keywords": ["html"],
+      "screenshots": [],
+      "releases": [
+        {
+          "version": "2.0.0",
+          "minAppVersion": "0.6.0",
+          "platforms": ["car", "android"],
+          "permissions": [{"name": "views.open"}],
+          "minWebView": {"car": "110", "android": "110"},
+          "changelog": ["HTML page"],
+          "format": "bmplugin/1",
+          "hostApiVersion": 2
+        },
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.4.7",
+          "platforms": ["car", "android"],
+          "permissions": [],
+          "changelog": ["Legacy release"],
+          "format": "bmplugin/1",
+          "hostApiVersion": 2
+        }
+      ]
+    },
+    "community.pure-html-only": {
+      "id": "community.pure-html-only",
+      "name": "Pure HTML Only",
+      "description": "Only an HTML release is available",
+      "author": "community",
+      "category": "tool",
+      "keywords": ["html"],
+      "screenshots": [],
+      "releases": [
+        {
+          "version": "2.0.0",
+          "minAppVersion": "0.6.0",
+          "platforms": ["car", "android"],
+          "permissions": [{"name": "views.open"}],
+          "minWebView": {"car": "110", "android": "110"},
+          "changelog": ["HTML page"],
+          "format": "bmplugin/1",
+          "hostApiVersion": 2
+        }
+      ]
+    },
+    "community.mixed-required": {
+      "id": "community.mixed-required",
+      "name": "Mixed Required Permission",
+      "description": "Mixed page that also requires a native permission",
+      "author": "community",
+      "category": "tool",
+      "keywords": ["mixed", "required"],
+      "screenshots": [],
+      "releases": [
+        {
+          "version": "2.0.0",
+          "minAppVersion": "0.6.0",
+          "platforms": ["car", "android"],
+          "permissions": [{"name": "views.open", "scope": {"renderers": ["standard", "webview"]}}, {"name": "files.read"}],
+          "minWebView": {"car": "110", "android": "110"},
+          "changelog": ["Mixed page with required permission"],
+          "format": "bmplugin/1",
+          "hostApiVersion": 2
+        },
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.4.7",
+          "platforms": ["car", "android"],
+          "permissions": [],
+          "changelog": ["Legacy release"],
+          "format": "bmplugin/1",
+          "hostApiVersion": 2
+        }
+      ]
+    },
+    "community.mixed-optional": {
+      "id": "community.mixed-optional",
+      "name": "Mixed Optional Permission",
+      "description": "Mixed page with an optional permission",
+      "author": "community",
+      "category": "tool",
+      "keywords": ["mixed", "optional"],
+      "screenshots": [],
+      "releases": [
+        {
+          "version": "2.0.0",
+          "minAppVersion": "0.6.0",
+          "platforms": ["car", "android"],
+          "permissions": [{"name": "views.open", "scope": {"renderers": ["standard", "webview"]}}, {"name": "files.read", "required": false}],
+          "minWebView": {"car": "110", "android": "110"},
+          "changelog": ["Mixed page with optional permission"],
+          "format": "bmplugin/1",
+          "hostApiVersion": 2
+        },
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.4.7",
+          "platforms": ["car", "android"],
+          "permissions": [],
+          "changelog": ["Legacy release"],
+          "format": "bmplugin/1",
+          "hostApiVersion": 2
+        }
+      ]
+    },
+    "community.platform-permission": {
+      "id": "community.platform-permission",
+      "name": "Platform Permission",
+      "description": "Required permission only applies to macOS",
+      "author": "community",
+      "category": "tool",
+      "keywords": ["platform"],
+      "screenshots": [],
+      "releases": [
+        {
+          "version": "2.0.0",
+          "minAppVersion": "0.6.0",
+          "platforms": ["ios", "macos"],
+          "permissions": [{"name": "views.open", "scope": {"renderers": ["standard", "webview"]}}, {"name": "files.write", "platforms": ["macos"]}],
+          "changelog": ["Platform limited permission"],
+          "format": "bmplugin/1",
+          "hostApiVersion": 2
+        },
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.4.7",
+          "platforms": ["ios", "macos"],
+          "permissions": [],
+          "changelog": ["Legacy release"],
+          "format": "bmplugin/1",
+          "hostApiVersion": 2
+        }
+      ]
+    },
+    "community.mcp": {
+      "id": "community.mcp",
+      "name": "Required MCP",
+      "description": "Requires the unimplemented MCP permission",
+      "author": "community",
+      "category": "tool",
+      "keywords": ["mcp"],
+      "screenshots": [],
+      "releases": [
+        {
+          "version": "2.0.0",
+          "minAppVersion": "0.6.2",
+          "platforms": ["ios", "macos"],
+          "permissions": [{"name": "mcp.serve"}],
+          "changelog": ["Required MCP"],
+          "format": "bmplugin/1",
+          "hostApiVersion": 2
+        },
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.4.7",
+          "platforms": ["ios", "macos"],
+          "permissions": [],
+          "changelog": ["Legacy release"],
+          "format": "bmplugin/1",
+          "hostApiVersion": 2
+        }
+      ]
+    },
+    "community.mcp-optional": {
+      "id": "community.mcp-optional",
+      "name": "Optional MCP",
+      "description": "Declares the unimplemented MCP permission as optional",
+      "author": "community",
+      "category": "tool",
+      "keywords": ["mcp"],
+      "screenshots": [],
+      "releases": [
+        {
+          "version": "2.0.0",
+          "minAppVersion": "0.6.2",
+          "platforms": ["ios", "macos"],
+          "permissions": [{"name": "mcp.serve", "required": false}],
+          "changelog": ["Optional MCP"],
+          "format": "bmplugin/1",
+          "hostApiVersion": 2
+        },
+        {
+          "version": "1.0.0",
+          "minAppVersion": "0.4.7",
+          "platforms": ["ios", "macos"],
+          "permissions": [],
+          "changelog": ["Legacy release"],
+          "format": "bmplugin/1",
+          "hostApiVersion": 2
+        }
+      ]
+    }
+  }
+}

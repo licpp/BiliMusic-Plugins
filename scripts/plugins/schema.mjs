@@ -66,14 +66,22 @@ export function compareVersions(left, right) {
   return leftParts[0] - rightParts[0] || leftParts[1] - rightParts[1] || leftParts[2] - rightParts[2]
 }
 
-const permissionAllowed = (name, platform, executablePermissions) => {
+const permissionAllowed = (name, platform, executablePermissions, release) => {
   if (name === 'mcp.serve') return false
-  if (executablePermissions && !executablePermissions.includes(name)) return false
   const rule = platformRules[name]
   if (!rule) return false
-  if (Array.isArray(rule.include)) return rule.include.includes(platform)
-  if (Array.isArray(rule.exclude)) return !rule.exclude.includes(platform)
-  return false
+  if (Array.isArray(rule.include)) {
+    if (!rule.include.includes(platform)) return false
+  } else if (Array.isArray(rule.exclude)) {
+    if (rule.exclude.includes(platform)) return false
+  } else {
+    return false
+  }
+  // A mixed standard/HTML release keeps its standard page even when the host
+  // does not advertise a native views.open implementation or a compatible WebView.
+  if (name === 'views.open' && offersStandardPage(release)) return true
+  if (executablePermissions && !executablePermissions.includes(name)) return false
+  return true
 }
 export function applicablePluginPermissions(release, platform) {
   return (release?.permissions ?? []).filter(permission => typeof permission === 'object' && permission && (permission.platforms === undefined || permission.platforms.includes(platform)))
@@ -93,7 +101,7 @@ export function releaseIncompatibility(release, {platform, appVersion, executabl
   if (release.hostApiVersion !== 1 && release.hostApiVersion !== 2) return 'hostApi'
   const required = applicablePluginPermissions(release, platform).filter(permission => permission.required !== false)
   if (required.some(permission => permission.name === 'views.open' && !offersStandardPage(release) && !meetsWebViewMinimum(webViewVersion, release.minWebView?.[platform]))) return 'webView'
-  if (required.some(permission => !permissionAllowed(permission.name, platform, executablePermissions))) return 'capability'
+  if (required.some(permission => !permissionAllowed(permission.name, platform, executablePermissions, release))) return 'capability'
 }
 export function pluginReleases(entry, options = {}) {
   const revoked = new Set((options?.revoked ?? []).map(item => (typeof item === 'string' ? item : `${item.id}/${item.version}`)))
