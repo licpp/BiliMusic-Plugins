@@ -3,8 +3,9 @@ import * as contract from './contract.mjs'
 import {RUNTIME_LIMITS} from './limits.mjs'
 import * as theme from './theme.mjs'
 
-const {isPackagePath, manifestResources, validateManifest} = contract
+const {VISUAL, isPackagePath, manifestResources, validateManifest, validateVisualDocument} = contract
 const {ICON_THEME_LIMIT, validateIconThemeDocument, THEME_ASSET_SLOTS, THEME_LIMITS, validateThemeDocument, validThemeAsset} = theme
+const VISUAL_CATEGORIES = ['layouts', 'widgets', 'effects', 'presets']
 
 export const LIMITS = Object.freeze({archive: 16 * 1024 * 1024, expanded: 64 * 1024 * 1024, files: 2048, manifest: 64 * 1024})
 const localSignature = 0x04034b50
@@ -17,7 +18,7 @@ const textDecoder = new TextDecoder('utf-8', {fatal: true})
 
 const crcTable = Uint32Array.from({length: 256}, (_, index) => {
   let value = index
-  for (let bit = 0; bit < 8; bit++) value = (value >>> 1) ^ ((value & 1) ? 0xedb88320 : 0)
+  for (let bit = 0; bit < 8; bit++) value = (value >>> 1) ^ (value & 1 ? 0xedb88320 : 0)
   return value >>> 0
 })
 
@@ -32,9 +33,52 @@ function check(condition, message) {
 }
 
 function pathAllowed(name) {
-  return isPackagePath(name) && (name === 'manifest.json' || (
-    /^(?:code|views|assets|themes|icons)\//.test(name) && !/\.(?:bmplugin|zip)$/i.test(name)
-  ))
+  return isPackagePath(name) && (name === 'manifest.json' || (/^(?:code|views|assets|themes|icons|layouts|widgets|effects|presets)\//.test(name) && !/\.(?:bmplugin|zip)$/i.test(name)))
+}
+
+function parseVisualDocument(entry, bytes) {
+  try {
+    return JSON.parse(textDecoder.decode(bytes))
+  } catch {
+    throw new Error(`Invalid visual JSON document: ${entry}`)
+  }
+}
+
+function visualRef(value) {
+  if (typeof value !== 'string') return undefined
+  const parts = value.split('/')
+  if (parts.length !== 3) return undefined
+  return {namespace: parts[0], category: parts[1], id: parts[2]}
+}
+
+function validateVisualExpansion(manifest, visual) {
+  const widgets = visual.get('widgets') ?? new Map()
+  const expand = (node, stack, depth, state, context) => {
+    if (depth > VISUAL.limits.depth) throw new Error('Visual expansion depth exceeds limit')
+    state.count++
+    if (state.count > VISUAL.limits.layoutNodes) throw new Error(context.limit)
+    if (!node || typeof node !== 'object') return
+    if (node.type === 'component' || node.type === 'widget') {
+      const ref = visualRef(node.ref)
+      if (ref && ref.namespace === manifest.id && ref.category === 'widgets') {
+        if (stack.has(ref.id)) throw new Error('Visual reference cycle')
+        const target = widgets.get(ref.id)
+        if (target?.root) expand(target.root, new Set([...stack, ref.id]), depth + 1, state, context)
+      }
+    }
+    if (Array.isArray(node.children)) {
+      for (const child of node.children) expand(child, stack, depth + 1, state, context)
+    }
+  }
+  for (const [id, document] of widgets) {
+    expand(document.root, new Set([id]), 1, {count: 0}, {limit: 'Visual widget expansion exceeds its node limit'})
+  }
+  for (const [id, document] of visual.get('layouts') ?? new Map()) {
+    const state = {count: 0}
+    const context = {limit: 'Visual layout expansion exceeds its node limit'}
+    expand(document.root, new Set(), 1, state, context)
+    for (const point of document.breakpoints ?? []) expand(point.root, new Set(), 1, state, context)
+  }
 }
 
 function verifyFiles(files) {
@@ -96,6 +140,17 @@ function verifyFiles(files) {
     check(source.length <= ICON_THEME_LIMIT, `Icon theme document exceeds its size limit: ${iconTheme.entry}`)
     validateIconThemeDocument(JSON.parse(new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(source)), source.length)
   }
+  const visual = new Map()
+  for (const category of VISUAL_CATEGORIES) {
+    const documents = new Map()
+    for (const item of manifest.contributes?.[category] ?? []) {
+      const document = parseVisualDocument(item.entry, files.get(item.entry))
+      validateVisualDocument(manifest, category, document)
+      documents.set(item.id, document)
+    }
+    visual.set(category, documents)
+  }
+  validateVisualExpansion(manifest, visual)
   return manifest
 }
 
@@ -177,8 +232,14 @@ function readCentralEntry(bytes, offset, endAt) {
   const name = textDecoder.decode(filename)
   check(pathAllowed(name), `Invalid plugin package path: ${name}`)
   return {
-    next, name, filename, flags, compression, crc: bytes.readUInt32LE(offset + 16),
-    compressed: bytes.readUInt32LE(offset + 20), expanded: bytes.readUInt32LE(offset + 24),
+    next,
+    name,
+    filename,
+    flags,
+    compression,
+    crc: bytes.readUInt32LE(offset + 16),
+    compressed: bytes.readUInt32LE(offset + 20),
+    expanded: bytes.readUInt32LE(offset + 24),
     offset: bytes.readUInt32LE(offset + 42)
   }
 }
@@ -186,10 +247,16 @@ function readCentralEntry(bytes, offset, endAt) {
 function readEntryData(bytes, entry, centralAt) {
   const {offset, flags, compression, crc, compressed, expanded, filename} = entry
   check(offset + 30 + filename.length <= centralAt && bytes.readUInt32LE(offset) === localSignature, 'Invalid ZIP local entry')
-  check(bytes.readUInt16LE(offset + 6) === flags && bytes.readUInt16LE(offset + 8) === compression &&
-    bytes.readUInt32LE(offset + 14) === crc && bytes.readUInt32LE(offset + 18) === compressed &&
-    bytes.readUInt32LE(offset + 22) === expanded && bytes.readUInt16LE(offset + 26) === filename.length &&
-    bytes.readUInt16LE(offset + 28) === 0, 'ZIP local and central metadata differ')
+  check(
+    bytes.readUInt16LE(offset + 6) === flags &&
+      bytes.readUInt16LE(offset + 8) === compression &&
+      bytes.readUInt32LE(offset + 14) === crc &&
+      bytes.readUInt32LE(offset + 18) === compressed &&
+      bytes.readUInt32LE(offset + 22) === expanded &&
+      bytes.readUInt16LE(offset + 26) === filename.length &&
+      bytes.readUInt16LE(offset + 28) === 0,
+    'ZIP local and central metadata differ'
+  )
   const start = offset + 30 + filename.length
   const end = start + compressed
   check(bytes.subarray(offset + 30, start).equals(filename) && end <= centralAt, 'ZIP entry data overlaps or uses an inconsistent path')

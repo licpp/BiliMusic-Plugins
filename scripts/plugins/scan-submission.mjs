@@ -119,7 +119,8 @@ export function scanArchive({manifest, files}, {publicSource = false} = {}) {
   for (const [path, bytes] of files) {
     fileNumber++
     const label = `Archive file #${fileNumber}`
-    if (!/\.(?:[cm]?js|html?|css)$/iu.test(path)) continue
+    const visualDocument = /^(?:layouts|widgets|effects|presets)\/.+\.json$/u.test(path)
+    if (!visualDocument && !/\.(?:[cm]?js|html?|css)$/iu.test(path)) continue
     let source
     try {
       source = new TextDecoder('utf-8', {fatal: true}).decode(bytes)
@@ -129,11 +130,13 @@ export function scanArchive({manifest, files}, {publicSource = false} = {}) {
     }
     const add = message => failures.add(`${label}: ${message}`)
     if (token.test(source) || keyMaterial.test(source)) add('Potential hardcoded credential')
-    if (/\.(?:[cm]?js)$/iu.test(path)) {
+    // Visual JSON has no executable syntax; the archive validator checks its
+    // closed schema, capabilities, permissions and references.
+    if (!visualDocument && /\.(?:[cm]?js)$/iu.test(path)) {
       scanJs(source, declared, add, message => warnings.push(`${label}: ${message}`), methods, publicSource)
-    } else if (/\.html?$/iu.test(path)) {
+    } else if (!visualDocument && /\.html?$/iu.test(path)) {
       scanHtml(source, add)
-    } else if (/url\(\s*(?:['"]\s*)?javascript:/iu.test(source)) {
+    } else if (!visualDocument && /url\(\s*(?:['"]\s*)?javascript:/iu.test(source)) {
       add('Inline executable CSS URL')
     }
   }
@@ -142,16 +145,12 @@ export function scanArchive({manifest, files}, {publicSource = false} = {}) {
 
 const sameBytes = (one, two) => one?.equals(two ?? Buffer.alloc(0)) ?? !two
 export function submissionResult({classification = 'routine-update', failures = [], warnings = [], checks = [], highRisk = [], mergeBlocks = []} = {}) {
-  const reasons = [...new Set([
-    ...(failures.length ? ['提交包含阻断项'] : []),
-    ...(warnings.length ? ['存在需人工复核的检查结果'] : []),
-    ...highRisk, ...mergeBlocks
-  ])]
+  const reasons = [...new Set([...(failures.length ? ['提交包含阻断项'] : []), ...(warnings.length ? ['存在需人工复核的检查结果'] : []), ...highRisk, ...mergeBlocks])]
   const risk_level = failures.length || warnings.length || [...highRisk].length ? 'L2' : reasons.length ? 'L1' : 'L0'
   return {classification, failures, warnings, checks, risk_level, auto_merge_eligible: risk_level === 'L0', reasons}
 }
 
-const names = release => release.permissions.map(permission => typeof permission === 'string' ? permission : permission.name)
+const names = release => release.permissions.map(permission => (typeof permission === 'string' ? permission : permission.name))
 const owns = (record, login) => record?.maintainers?.some(person => person.github?.toLowerCase() === login)
 const loginPattern = /^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/iu
 
@@ -220,8 +219,11 @@ async function checkAssets(source, plugin) {
 
 // First appearance in the released host. Baseline routes predate our version snapshots.
 function checkRoutes(release, descriptors, label, failures, warnings) {
-  try { validateServiceReferences(release, descriptors) }
-  catch { failures.push(`${label}: 服务或路由未在宿主及市场描述中注册`) }
+  try {
+    validateServiceReferences(release, descriptors)
+  } catch {
+    failures.push(`${label}: 服务或路由未在宿主及市场描述中注册`)
+  }
   for (const permission of release.permissions) {
     if (permission.name !== 'accounts.request') continue
     for (const [version, routes] of Object.entries(versions)) {
@@ -252,7 +254,7 @@ export async function scanSubmission({baseline, source, allowOrganizationUpdates
     if (failures.length) return finish()
     const [before, after] = await Promise.all([baseline, source].map(loadRegistry))
     const registry = await readBounded(join(baseline, 'registry.json'), packageLimit, true)
-    const descriptors = registry ? JSON.parse(registry).serviceDescriptors ?? [] : []
+    const descriptors = registry ? (JSON.parse(registry).serviceDescriptors ?? []) : []
     const repositories = new Map()
     const isPublic = repository => {
       if (!repositories.has(repository)) repositories.set(repository, checkRepository(repository))
@@ -305,7 +307,7 @@ export async function scanSubmission({baseline, source, allowOrganizationUpdates
       if (previous && (previous.author !== plugin.author || previous.publisher !== plugin.publisher || !isDeepStrictEqual(previous.maintainers, plugin.maintainers))) escalated = true
       if (!previous && plugin.maintainers?.some(person => person.github?.toLowerCase() !== login)) mergeBlocks.add('新插件登记了其他维护者')
       if (plugin.category !== 'theme') mergeBlocks.add('只有纯声明主题可自动合并')
-      const publicSource = Boolean(plugin.repository) && await isPublic(plugin.repository)
+      const publicSource = Boolean(plugin.repository) && (await isPublic(plugin.repository))
       if (!publicSource) highRisk.add('缺少可验证的公开 repository')
       const releases = new Map(plugin.releases.map(release => [release.version, release]))
       const oldReleases = new Map(previous?.releases.map(release => [release.version, release]))
@@ -325,30 +327,32 @@ export async function scanSubmission({baseline, source, allowOrganizationUpdates
         if (permissions.some(sensitive)) highRisk.add('包含敏感权限或非本地只读权限')
         if (latest && rows.some(row => row.change === 'expanded')) escalated = true
         if (rows.length) mergeBlocks.add('权限、平台或依赖范围发生变化')
-        const domains = [...new Set(release.permissions.flatMap(permission =>
-          [...(permission.scope?.allow ?? []).map(row => row.origin), ...(permission.scope?.origins ?? [])].map(origin => new URL(origin).hostname)))]
+        const domains = [...new Set(release.permissions.flatMap(permission => [...(permission.scope?.allow ?? []).map(row => row.origin), ...(permission.scope?.origins ?? [])].map(origin => new URL(origin).hostname)))]
         const check = {id: label, ownership: '插件版本', rows, permissions, domains}
         checks.push(check)
-        const officialPackage = allowOfficialPackages && allowOrganizationUpdates && author.organization?.official &&
-          release.format === 'bmplugin/1' && !release.releaseUrl
+        const officialPackage = allowOfficialPackages && allowOrganizationUpdates && author.organization?.official && release.format === 'bmplugin/1' && !release.releaseUrl
         if (!release.releaseUrl && !officialPackage) {
           if (added.length) failures.push(`${label}: new releases require a hosted .bmplugin asset`)
           else mergeBlocks.add('未提供可审查的托管归档')
           continue
         }
         try {
-          const bytes = officialPackage
-            ? await readBounded(join(source, 'packages', id, `${release.version}.bmplugin`), executablePackageLimit)
-            : await downloadReleaseAsset(release, fetchAsset)
+          const bytes = officialPackage ? await readBounded(join(source, 'packages', id, `${release.version}.bmplugin`), executablePackageLimit) : await downloadReleaseAsset(release, fetchAsset)
           const archive = await verifyExecutableManifest(bytes, plugin, release)
           const scan = scanArchive(archive, {publicSource})
           check.methods = scan.methods
           check.obfuscation = scan.warnings.filter(message => /obfuscation/iu.test(message))
           failures.push(...scan.failures.map(message => `${label}: ${message}`))
           warnings.push(...scan.warnings.map(message => `${label}: ${message}`))
+          const hasVisual = ['layouts', 'widgets', 'effects', 'presets'].some(category => archive.manifest.contributes?.[category]?.length)
           if (archive.manifest.contributes?.deviceLayout) mergeBlocks.add('设备布局声明需要维护者审核')
           else if (!declarationOnly(archive)) mergeBlocks.add('归档含入口、权限、非主题能力或允许列表以外的文件')
-          if (!latest && archive.manifest.entry !== null && (permissions.some(sensitive) || scan.methods.some(method => !/^(?:host\.getInfo|workspace\.getAppearance|(?:settings|storage)\.(?:get|read|scan)|(?:player|library|metadata|lyrics|chapters|statistics)\.(?:getState|getQueue|listPlaylists|listTracks|read|readCurrent|query))$/u.test(method)))) {
+          if (hasVisual) mergeBlocks.add('视觉贡献需要维护者审核')
+          if (
+            !latest &&
+            archive.manifest.entry !== null &&
+            (permissions.some(sensitive) || scan.methods.some(method => !/^(?:host\.getInfo|workspace\.getAppearance|(?:settings|storage)\.(?:get|read|scan)|(?:player|library|metadata|lyrics|chapters|statistics)\.(?:getState|getQueue|listPlaylists|listTracks|read|readCurrent|query))$/u.test(method)))
+          ) {
             highRisk.add('首次提交的可执行插件使用非只读能力')
           }
           check.smoke = scan.failures.length || scan.warnings.length ? {status: 'skipped', reason: '静态风险需人工复核'} : await sandboxSmoke(archive)
@@ -387,15 +391,18 @@ const badge = {
 }
 
 export function submissionReport({failures, warnings, checks, risk_level, auto_merge_eligible, reasons}) {
-  const lines = ['<!-- bilimusic-submission-scan -->', `## ${badge[risk_level]}`, '', auto_merge_eligible ?
-    '自动合并条件已满足。合并前将再次核对 PR 状态和提交 SHA。' : '需要人工处理。']
-  for (const [heading, messages] of [['判定依据', reasons], ['阻断项', failures], ['人工复核提示', warnings]]) {
+  const lines = ['<!-- bilimusic-submission-scan -->', `## ${badge[risk_level]}`, '', auto_merge_eligible ? '自动合并条件已满足。合并前将再次核对 PR 状态和提交 SHA。' : '需要人工处理。']
+  for (const [heading, messages] of [
+    ['判定依据', reasons],
+    ['阻断项', failures],
+    ['人工复核提示', warnings]
+  ]) {
     if (messages.length) lines.push('', `### ${heading}`, '', ...messages.map(message => `- ${escapeMarkdown(message)}`))
   }
   for (const {id, ownership, rows, permissions, methods, domains, obfuscation, smoke} of checks) {
     lines.push('', `### ${escapeMarkdown(id)}`, '', ownership)
     if (!rows) continue
-    const name = permission => PERMISSIONS.includes(permission) ? permission : '其他已声明权限'
+    const name = permission => (PERMISSIONS.includes(permission) ? permission : '其他已声明权限')
     lines.push(
       `- 声明权限 · ${permissions.map(name).join('、') || '无'}`,
       `- SDK 方法 · ${methods?.join('、') || '无记录'}`,
@@ -406,8 +413,7 @@ export function submissionReport({failures, warnings, checks, risk_level, auto_m
     if (rows.length) {
       lines.push('', '| 权限或范围 | 原版本 | 投稿版本 | 变化 |', '| --- | --- | --- | --- |')
       for (const row of rows) {
-        const summarize = value => value ? (Array.isArray(value) ?
-          value.join(', ') : [value.required ? '必需' : '可选', (value.platforms ?? []).join(', '), ...(value.scope?.allow ?? []).map(item => item.methods.join('/'))].filter(Boolean).join(' · ')) : '—'
+        const summarize = value => (value ? (Array.isArray(value) ? value.join(', ') : [value.required ? '必需' : '可选', (value.platforms ?? []).join(', '), ...(value.scope?.allow ?? []).map(item => item.methods.join('/'))].filter(Boolean).join(' · ')) : '—')
         const title = row.name === 'Platforms' ? row.name : row.name.startsWith('Dependency: ') ? '插件依赖' : name(row.name)
         lines.push(`| ${escapeMarkdown(title)} | ${escapeMarkdown(summarize(row.before))} | ${escapeMarkdown(summarize(row.after))} | ${row.change} |`)
       }

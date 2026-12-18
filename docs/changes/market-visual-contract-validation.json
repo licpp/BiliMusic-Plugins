@@ -1,0 +1,6 @@
+{
+  "kind": "internal",
+  "summary": "插件市场校验同步视觉绘制与桌面窗口能力，支持平台专有能力判定与旧客户端目录兼容核验。",
+  "platforms": ["all"],
+  "detail": "同步宿主 R31/R32 生成的视觉契约、权限表与同一份 protocols.json 样本，覆盖高级绘制后端与图层预算、共享音频/渲染能力、window.floating 桌面权限及 window.create/update/setAlwaysOnTop/setClickThrough/setPosition/setTransparent/close 与 WindowRect/WindowLineWord/WindowLine/WindowFrame/WindowOpenInput 协议校验；归档校验 layouts、widgets、effects、presets 的关闭字段、能力、平台、权限、引用环和展开上限；目录兼容选择按应用版本、平台和必需能力选择旧版并保留可选平台能力。声明式视觉投稿进入人工复核，保留历史包；不修改插件索引，不发布。"
+}
