@@ -1,8 +1,8 @@
 import {validateReleaseUrl} from './lib/release-asset.mjs'
 import applicationRoutes from './lib/applicationServiceRoutes.json' with {type: 'json'}
 import {PLUGIN_PLATFORMS, PROTOCOL_MIN_APP} from './lib/contract.mjs'
-import {INTRODUCED_IN, NAME_MAX_BYTES, SCOPE_MAX_BYTES} from './lib/permissions.mjs'
-import {validMinimumWebView} from './lib/webview.mjs'
+import {INTRODUCED_IN, NAME_MAX_BYTES, SCOPE_MAX_BYTES, platformRules} from './lib/permissions.mjs'
+import {meetsWebViewMinimum, validMinimumWebView} from './lib/webview.mjs'
 
 export const platforms = PLUGIN_PLATFORMS
 export const packageLimit = 64 * 1024
@@ -64,6 +64,55 @@ export function compareVersions(left, right) {
   const leftParts = left.split('.').map(Number)
   const rightParts = right.split('.').map(Number)
   return leftParts[0] - rightParts[0] || leftParts[1] - rightParts[1] || leftParts[2] - rightParts[2]
+}
+
+const permissionAllowed = (name, platform, executablePermissions, release) => {
+  if (name === 'mcp.serve') return false
+  const rule = platformRules[name]
+  if (!rule) return false
+  if (Array.isArray(rule.include)) {
+    if (!rule.include.includes(platform)) return false
+  } else if (Array.isArray(rule.exclude)) {
+    if (rule.exclude.includes(platform)) return false
+  } else {
+    return false
+  }
+  // A mixed standard/HTML release keeps its standard page even when the host
+  // does not advertise a native views.open implementation or a compatible WebView.
+  if (name === 'views.open' && offersStandardPage(release)) return true
+  if (executablePermissions && !executablePermissions.includes(name)) return false
+  return true
+}
+export function applicablePluginPermissions(release, platform) {
+  return (release?.permissions ?? []).filter(permission => typeof permission === 'object' && permission && (permission.platforms === undefined || permission.platforms.includes(platform)))
+}
+function offersStandardPage(release) {
+  return (release?.permissions ?? []).some(permission => {
+    if (typeof permission !== 'object' || permission?.name !== 'views.open') return false
+    const renderers = permission.scope?.renderers
+    return Array.isArray(renderers) && renderers.includes('standard')
+  })
+}
+export function releaseIncompatibility(release, {platform, appVersion, executablePermissions, executableHost = true, webViewVersion} = {}) {
+  if (!Array.isArray(release?.platforms) || !release.platforms.includes(platform)) return 'platform'
+  if (typeof release.minAppVersion !== 'string' || compareVersions(release.minAppVersion, appVersion) > 0) return 'appVersion'
+  if (release.format !== 'bmplugin/1') return 'format'
+  if (executableHost === false) return 'runtime'
+  if (release.hostApiVersion !== 1 && release.hostApiVersion !== 2) return 'hostApi'
+  const required = applicablePluginPermissions(release, platform).filter(permission => permission.required !== false)
+  if (required.some(permission => permission.name === 'views.open' && !offersStandardPage(release) && !meetsWebViewMinimum(webViewVersion, release.minWebView?.[platform]))) return 'webView'
+  if (required.some(permission => !permissionAllowed(permission.name, platform, executablePermissions, release))) return 'capability'
+}
+export function pluginReleases(entry, options = {}) {
+  const revoked = new Set((options?.revoked ?? []).map(item => (typeof item === 'string' ? item : `${item.id}/${item.version}`)))
+  const released = (entry?.releases ?? []).filter(release => !revoked.has(`${entry.id}/${release.version}`))
+  const latest = released.reduce((best, release) => (!best || compareVersions(release.version, best.version) > 0 ? release : best), undefined)
+  const compatible = released.filter(release => !releaseIncompatibility(release, options))
+  const installable = compatible.reduce((best, release) => (!best || compareVersions(release.version, best.version) > 0 ? release : best), undefined)
+  return {latest, installable, incompatible: !installable && latest ? releaseIncompatibility(latest, options) : undefined}
+}
+export function selectCompatibleRelease(entry, options) {
+  return pluginReleases(entry, options).installable
 }
 
 export function validatePluginManifest(value) {

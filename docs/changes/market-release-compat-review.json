@@ -1,0 +1,6 @@
+{
+  "kind": "internal",
+  "summary": "市场与客户端共用兼容选择样本，混合标准页面保留可安装的新版。",
+  "platforms": ["all"],
+  "detail": "修复市场兼容选择把同时声明 standard 与 webview 的 views.open 释放误判为缺少原生能力的问题：保留标准页面的版本不再因 executablePermissions 缺少 views.open 或 HTML 页面 WebView 下限不足而回退，纯 HTML 页面仍受 WebView 与原生能力约束，其他必需权限、平台限制、撤销和旧版回退规则不变。向 scripts/tests/compat-review.json 提供可直接复用于主仓的共享夹具并复制到复审目录，关联 licpp/BiliMusic-Desktop#241；不修改投稿保护规则、插件索引，不发布。"
+}

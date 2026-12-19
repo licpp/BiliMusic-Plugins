@@ -53,6 +53,7 @@ bilimusic-plugin dev
 
 - 静态风险未排除时跳过执行。沙箱使用锁定的官方 SDK，模拟已连接账号、空存储及内置服务投影，不联网、不使用真实凭据。声明的命令逐个触发，跟进打开的目录、子目录、游标分页、可达的播放解析及歌词搜索。每次最多探索 24 个目录，每个最多 3 页，合计最多 32 页，最多记录 32 项发现。
 - 新包的明确契约错误会阻断。历史包仅改资料时，新探测结果供复核。报告中 `partial` 表示需要复核，例如用户选择、界面和事件、外部服务、顺序清单重读、部分明细或超出探测上限。`passed` 只说明已执行路径通过。源码与发行包能否复现、真实登录和业务结果仍需人工判断。
+- 视觉贡献使用主仓生成的同一份 `scripts/plugins/lib/contract.mjs` 与 `scripts/tests/protocols.json` 样本。归档校验声明字段、平台、能力、权限、绘制层、引用和展开上限；缺少必需能力、越权引用、引用环或超限包直接拒绝。平台专有能力按必需或可选声明：`window.floating` 自 0.6.2 起仅适用于桌面平台，窗口创建、更新和属性调整均需该权限。目录保留旧版发布，客户端按应用版本、平台和必需能力选择兼容版本。
 - 维护者同步宿主时，将正式版本的 `src/services/applicationServiceRoutes.json` 复制到 `scripts/plugins/lib/`，按首次可用版本更新 `route-versions.json`。当前基线是 0.6.0（既有路由不追溯更早下限），增量来自 [0.6.1](https://github.com/licpp/BiliMusic-Desktop/commit/4cebc68b3865b793899447aaf2e2a97d30765c24)。同步 SDK 时一起更新精确版本和锁文件，再运行 `node --test scripts/tests/*.mjs`。
 
 ## 人工审核标准

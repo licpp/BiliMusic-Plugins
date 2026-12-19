@@ -53,7 +53,7 @@ function validateImage(path, bytes) {
   }
 }
 
-export {compareVersions, validateAuthor, validatePluginEntry} from './schema.mjs'
+export {applicablePluginPermissions, compareVersions, pluginReleases, releaseIncompatibility, selectCompatibleRelease, validateAuthor, validatePluginEntry} from './schema.mjs'
 
 export async function readSourceAuthors(source) {
   const organizations = await readJson(join(source, 'organizations.json'), packageLimit).then(validateOrganizations, error => {
@@ -197,9 +197,7 @@ async function readRegistry(source, revision, expiresAt, desktopOnly = false, pu
         included.map(async release => {
           if (release.format === 'bmplugin/1') {
             const {releaseUrl, ...wireRelease} = release
-            const bytes = releaseUrl
-              ? (await publishedAsset?.(metadata, release)) ?? await downloadReleaseAsset(release)
-              : await readFileBounded(join(pluginPath, `${release.version}.bmplugin`), executablePackageLimit)
+            const bytes = releaseUrl ? ((await publishedAsset?.(metadata, release)) ?? (await downloadReleaseAsset(release))) : await readFileBounded(join(pluginPath, `${release.version}.bmplugin`), executablePackageLimit)
             if (releaseUrl) releaseUrls.set(`${metadata.id}/${release.version}`, releaseUrl)
             await verifyExecutableManifest(bytes, metadata, release)
             const published = {...wireRelease, sha256: sha256(bytes), size: bytes.length}
