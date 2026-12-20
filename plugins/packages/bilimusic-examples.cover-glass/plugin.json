@@ -18,6 +18,28 @@
     {
       "format": "bmplugin/1",
       "hostApiVersion": 1,
+      "version": "1.1.0",
+      "minAppVersion": "0.6.2",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "permissions": [],
+      "sha256": "dc982a259085576b536c9dc8b7d7d4b35dd122984624a99c47350d8ade98f2fd",
+      "size": 8390,
+      "releaseUrl": "https://github.com/licpp/BiliMusic-Desktop/releases/download/plugin-bilimusic-examples.cover-glass-v1.1.0/bilimusic-examples.cover-glass-1.1.0.bmplugin",
+      "changelog": [
+        "增加随封面变化的分层玻璃材质、渐变和边缘折射效果。"
+      ]
+    },
+    {
+      "format": "bmplugin/1",
+      "hostApiVersion": 1,
       "version": "1.0.0",
       "minAppVersion": "0.6.0",
       "platforms": [

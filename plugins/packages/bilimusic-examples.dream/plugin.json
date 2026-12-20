@@ -1,7 +1,7 @@
 {
   "id": "bilimusic-examples.dream",
   "name": "满船清梦",
-  "description": "月下远山与一叶小舟，随歌声逐句亮起的全屏歌词。",
+  "description": "在流动的星河与微光中，逐字点亮沿弧线铺开的全屏歌词。",
   "author": "bilimusic",
   "publisher": "bilimusic-examples",
   "category": "theme",
@@ -13,6 +13,32 @@
   "repository": "https://github.com/licpp/BiliMusic-Desktop/tree/main/plugins/desktop/bilimusic-examples.dream",
   "supportUrl": "https://github.com/licpp/BiliMusic-Desktop/issues",
   "releases": [
+    {
+      "format": "bmplugin/1",
+      "hostApiVersion": 2,
+      "version": "1.0.2",
+      "minAppVersion": "0.6.3",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "permissions": [
+        {
+          "name": "player.control"
+        }
+      ],
+      "sha256": "5fb397e745a1523460a8e285d6b41c7cdef048e05a891b49e7d07902a254adb6",
+      "size": 19748,
+      "releaseUrl": "https://github.com/licpp/BiliMusic-Desktop/releases/download/plugin-bilimusic-examples.dream-v1.0.2/bilimusic-examples.dream-1.0.2.bmplugin",
+      "changelog": [
+        "逐字歌词沿星河展开，舞台背景延伸至底栏，播放按钮间距随屏幕宽度调整。"
+      ]
+    },
     {
       "version": "1.0.1",
       "hostApiVersion": 2,
