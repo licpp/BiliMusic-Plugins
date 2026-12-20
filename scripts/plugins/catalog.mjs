@@ -1,3 +1,4 @@
+import {releaseHistory} from './release-history.mjs'
 import {createPrivateKey, createPublicKey, createHash, generateKeyPairSync, sign, verify} from 'node:crypto'
 import {chmod, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile} from 'node:fs/promises'
 import {dirname, join, resolve} from 'node:path'
@@ -73,7 +74,11 @@ export async function readSourceAuthors(source) {
   )
 }
 
-function websiteIndex(catalog, authors, plugins, releaseUrls = new Map()) {
+function websiteIndex(catalog, authors, plugins, releaseUrls = new Map(), previous) {
+  const published = new Map()
+  for (const plugin of previous?.plugins ?? []) {
+    for (const release of plugin.releases) published.set(plugin.id + '/' + release.version, release.publishedAt)
+  }
   const attribution = new Map(authors.map(author => [author.id, author]))
   return {
     ...catalog,
@@ -85,8 +90,11 @@ function websiteIndex(catalog, authors, plugins, releaseUrls = new Map()) {
       const {repository, supportUrl, maintainers = attribution.get(plugin.author)?.maintainers} = plugins.get(plugin.id) ?? {}
       const organization = attribution.get(plugin.author)?.organization
       const releases = plugin.releases.map(release => {
-        const releaseUrl = releaseUrls.get(`${plugin.id}/${release.version}`)
-        return releaseUrl ? {...release, releaseUrl} : release
+        const key = plugin.id + '/' + release.version
+        const releaseUrl = releaseUrls.get(key)
+        // The publisher assigns the date. An old release without a known date stays undated.
+        const publishedAt = published.has(key) ? published.get(key) ?? releaseHistory.get(key) : catalog.issuedAt
+        return {...release, ...(releaseUrl && {releaseUrl}), ...(publishedAt && {publishedAt})}
       })
       return {...plugin, ...(organization && {organization}), ...(maintainers && {maintainers}), ...(repository && {repository}), ...(supportUrl && {supportUrl}), releases}
     })
@@ -106,7 +114,8 @@ function indexProjection(index) {
     validateOwnership({maintainers, repository, supportUrl})
     return {
       ...plugin,
-      releases: releases.map(({releaseUrl, ...release}) => {
+      releases: releases.map(({releaseUrl, publishedAt, ...release}) => {
+        if (publishedAt !== undefined && (!Number.isSafeInteger(publishedAt) || publishedAt <= 0 || publishedAt > index.issuedAt)) throw new Error('Invalid release publication time')
         if (releaseUrl !== undefined) validateReleaseUrl(releaseUrl)
         return release
       })
@@ -823,7 +832,7 @@ export async function buildDesktopV4({source, output, privateKey, recoveryPublic
   }
   validateNewServiceReferences(catalog, floor)
   content.set('trust-desktop.json', trustBytes)
-  return writeDesktopV4(target, content, catalog, signer, root, websiteIndex(catalog, authors, ownership, releaseUrls))
+  return writeDesktopV4(target, content, catalog, signer, root, websiteIndex(catalog, authors, ownership, releaseUrls, prior?.index))
 }
 
 export async function renewDesktopV4({previous, output, privateKey, recoveryPublicKey, extendLifetime = false, revoke, metadataSource}) {
@@ -885,7 +894,7 @@ export async function renewDesktopV4({previous, output, privateKey, recoveryPubl
       if (metadata.id !== id || sourcePluginPublisher(metadata, registeredAuthors) !== author) throw new Error(`Metadata source differs from signed ownership: ${id}`)
       plugins.set(id, metadata)
     }
-    index = websiteIndex(renewed, authors, plugins, releaseUrls)
+    index = websiteIndex(renewed, authors, plugins, releaseUrls, authority.index)
   }
   return writeDesktopV4(target, content, renewed, signer, root, index)
 }
