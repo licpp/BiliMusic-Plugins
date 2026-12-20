@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises'
 import test from 'node:test'
 import {buildPluginArchive, readPluginArchive} from '../plugins/lib/archive.mjs'
 import {
+  parseLayoutPresentation,
   METHODS,
   PERMISSIONS,
   PROTOCOL_VERSIONS,
@@ -57,7 +58,7 @@ test('generated visual contract metadata is the shared sample and advertises no 
 test('vendored contracts record their source and share the R47 derived-layout rules', async () => {
   const meta = JSON.parse(await readFile(new URL('../plugins/lib/contracts.meta.json', import.meta.url), 'utf8'))
   assert.equal(meta.source, 'https://github.com/licpp/BiliMusic-Desktop')
-  assert.equal(meta.baseCommit, 'af50352b581d0a76acc19e14a7bd8d4827b84a85')
+  assert.equal(meta.baseCommit, '1925609d0fbb8208065ec176908b66c6d910d30a')
   assert.match(meta.sdkVersion, /^\d+\.\d+\.\d+$/)
   assert.match(meta.generator, /plugins:contracts.*--market/)
   assert.ok(meta.resync.includes('m12-parity.json'))
@@ -66,8 +67,8 @@ test('vendored contracts record their source and share the R47 derived-layout ru
     ['scripts/plugins/lib/contract.mjs', 'scripts/tests/protocols.json', 'scripts/tests/m12-parity.json']
   )
   const expectedSourceSha256 = {
-    'scripts/plugins/lib/contract.mjs': '9ddfd98c6e2862537252afdb4dee61d0f77add5f47d22fd45bad505fb07b8f8c',
-    'scripts/tests/protocols.json': '90eef652eea532938c983e34d631ace5f6cfcefc418d1715784fef2f8fb97d66',
+    'scripts/plugins/lib/contract.mjs': '7ecdfc3d8442daa35cb51562a2a4699ccda0d6a60ae5bc372a8dee82aec45d1c',
+    'scripts/tests/protocols.json': '6b6689b16dc8c8147df1da2f89cbb3273f391d32e2d19248d3f94b4d040f58c6',
     'scripts/tests/m12-parity.json': '93e82de67b2a377998495dfe71bb33ae7e22408f6b2eea2b3e3fe5273c5668bd'
   }
   for (const item of meta.files) {
@@ -405,4 +406,11 @@ test('host and cross-package visual references stay leaves during expansion', ()
   const external = visualPackage({layouts: {external: {root: {type: 'component', ref: 'other.author/widgets/dial'}}}})
   external.manifest.dependencies = [{id: 'other.author', range: '>=1.0.0'}]
   assert.doesNotThrow(() => archive(external))
+})
+
+test('layout presentation accepts scoped gradients and rejects selectors and remote styles', () => {
+  const style = (node, background) => parseLayoutPresentation({rules: [{node, part: 'node', set: {background}}]})
+  assert.equal(style('panel', 'linear-gradient(90deg, #fff, #333)').rules.length, 1)
+  assert.throws(() => style('body *', 'red'))
+  assert.throws(() => style('panel', 'url(https://example.org/image.png)'))
 })
