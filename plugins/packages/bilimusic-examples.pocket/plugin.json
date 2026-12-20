@@ -14,6 +14,28 @@
   "supportUrl": "https://github.com/licpp/BiliMusic-Desktop/issues",
   "releases": [
     {
+      "version": "1.0.2",
+      "hostApiVersion": 2,
+      "format": "bmplugin/1",
+      "permissions": [
+        {
+          "name": "player.control"
+        }
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "harmony"
+      ],
+      "minAppVersion": "0.6.3",
+      "changelog": [
+        "缩小顶部留白，扩大播放信息和歌词的显示区域。"
+      ],
+      "releaseUrl": "https://github.com/licpp/BiliMusic-Desktop/releases/download/plugin-bilimusic-examples.pocket-v1.0.2/bilimusic-examples.pocket-1.0.2.bmplugin",
+      "sha256": "038552f7da4bfab223d4fbbfc9f1a3953d91a4c16a0206cfb3220e206846945f",
+      "size": 34854
+    },
+    {
       "version": "1.0.1",
       "hostApiVersion": 2,
       "format": "bmplugin/1",
