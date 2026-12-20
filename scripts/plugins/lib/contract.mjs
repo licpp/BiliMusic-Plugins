@@ -330,7 +330,12 @@ const checkViewDeclaration = any(
   object({id: localId, title: text(160, 1), presentation: one('page', 'panel', 'dialog'), entry: htmlPath}, {renderer: one('webview'), skeleton: one('list', 'detail', 'grid'), icon: legacyIcon}),
   object(
     {id: localId, title: text(160, 1), presentation: one('page', 'panel', 'dialog'), renderer: one('standard'), registration: localId, uiEntry: uiPath},
-    {skeleton: one('list', 'detail', 'grid'), icon: legacyIcon, fallback: localId, components: array(one('Stack', 'Grid', 'Text', 'Button', 'Input', 'Tabs', 'Skeleton', 'Artwork', 'TrackRow', 'TrackList', 'VideoPicker', 'Menu', 'Status', 'Divider', 'Surface', 'Notice', 'Badge', 'Icon'), 18, 1)}
+    {
+      skeleton: one('list', 'detail', 'grid'),
+      icon: legacyIcon,
+      fallback: localId,
+      components: array(one('Stack', 'Grid', 'Text', 'Button', 'Input', 'Tabs', 'Skeleton', 'Artwork', 'TrackRow', 'TrackList', 'VideoPicker', 'Menu', 'Status', 'Divider', 'Surface', 'Notice', 'Badge', 'Icon', 'Dialog', 'DialogFooter'), 20, 1)
+    }
   )
 )
 const checkBrowseRequest = object({directory: handle}, {sort: localId, filters: array(object({key: localId, value: text(512, 1)}), 32, 0), listRevision: handle, cursor: handle, limit: integer(1, 200), orderOffset: integer(0, 9007199254740991), entries: array(handle, 32, 1)})
@@ -414,6 +419,8 @@ const checkSurfaceProps = object({}, {variant: one('plain', 'card', 'group', 'fe
 const checkNoticeProps = object({tone: one('info', 'success', 'warning', 'error')}, {title: text(512, 1), message: text(512, 1), icon: checkIconReference})
 const checkBadgeProps = object({label: text(512, 1)}, {tone: one('neutral', 'accent', 'success', 'warning', 'danger', 'info'), icon: checkIconReference, variant: one('soft', 'outline', 'solid')})
 const checkIconProps = object({icon: checkIconReference}, {label: text(160, 1), size: one('small', 'medium', 'large'), tone: one('primary', 'secondary', 'accent', 'danger')})
+const checkDialogProps = object({title: text(512, 1)}, {description: text(512, 1), presentation: one('auto', 'dialog', 'sheet'), dismissible: bool, scroll: one('body', 'panel')})
+const checkDialogFooterProps = object({})
 const checkStandardNode = any(
   object({component: one('Stack'), props: checkStackProps}),
   object({component: one('Grid'), props: checkGridProps}),
@@ -432,7 +439,9 @@ const checkStandardNode = any(
   object({component: one('Surface'), props: checkSurfaceProps}),
   object({component: one('Notice'), props: checkNoticeProps}),
   object({component: one('Badge'), props: checkBadgeProps}),
-  object({component: one('Icon'), props: checkIconProps})
+  object({component: one('Icon'), props: checkIconProps}),
+  object({component: one('Dialog'), props: checkDialogProps}),
+  object({component: one('DialogFooter'), props: checkDialogFooterProps})
 )
 const checkStandardChange = any(
   object({kind: one('create'), node: integer(1, 2147483647), value: checkStandardNode}),
@@ -502,6 +511,8 @@ const protocolChecks = {
   NoticeProps: checkNoticeProps,
   BadgeProps: checkBadgeProps,
   IconProps: checkIconProps,
+  DialogProps: checkDialogProps,
+  DialogFooterProps: checkDialogFooterProps,
   StandardNode: checkStandardNode,
   StandardChange: checkStandardChange,
   StandardBatch: checkStandardBatch,
@@ -513,9 +524,11 @@ const protocolChecks = {
   WindowOpenInput: checkWindowOpenInput
 }
 export const PROTOCOL_MIN_APP = '0.6.0'
+export const VISUAL_MIN_APP = '0.6.0'
+export const VISUAL_LAYOUT_DERIVATION_MIN_APP = '0.6.3'
 export const PROTOCOL_VERSIONS = Object.freeze({'bilimusic.content.browse': 1, 'bilimusic.content.resolve': 1, 'standard-ui': 2, 'standard-navigation': 1, 'player.queue-entries': 1})
 export const PROTOCOL_LIMITS = Object.freeze({'pageEntries': 200, 'batchBytes': 65536, 'unacknowledged': 4, 'nodes': 4096, 'depth': 32, 'icons': 64, 'navigationDepth': 8, 'navigationBytes': 131072})
-export const STANDARD_UI_FEATURES = Object.freeze(['standard-ui.layout', 'standard-ui.display', 'standard-ui.icons', 'standard-ui.input'])
+export const STANDARD_UI_FEATURES = Object.freeze(['standard-ui.layout', 'standard-ui.display', 'standard-ui.icons', 'standard-ui.input', 'standard-ui.overlay'])
 export const ICON_THEME_SLOTS = Object.freeze([
   'activity',
   'album',
@@ -833,7 +846,9 @@ export const STANDARD_COMPONENTS = Object.freeze({
   'Surface': {'events': [], 'children': true},
   'Notice': {'events': [], 'children': true},
   'Badge': {'events': [], 'children': false},
-  'Icon': {'events': [], 'children': false}
+  'Icon': {'events': [], 'children': false},
+  'Dialog': {'events': ['dismiss'], 'children': true},
+  'DialogFooter': {'events': [], 'children': true}
 })
 export const VISUAL = {
   'schema': 1,
@@ -884,7 +899,734 @@ export const VISUAL = {
     'plugin.surface': {'family': 'plugin', 'inputs': ['state', 'param', 'signal', 'visibility'], 'properties': ['opacity', 'scale', 'translateX', 'translateY', 'radiusPx', 'color']}
   },
   'intents': ['back', 'forward', 'push', 'pop', 'tab', 'open', 'close', 'enter', 'exit', 'highlight', 'reveal', 'select', 'press', 'hover', 'focus', 'progress', 'theme', 'visibility'],
-  'surfaces': ['player', 'lyrics', 'immersive', 'mini-player', 'compact-player', 'floating-lyrics', 'large-screen', 'queue', 'navigation', 'overlay', 'plugin-page'],
+  'surfaces': ['player', 'lyrics', 'immersive', 'mini-player', 'mini-player-window', 'player-bar', 'compact-player', 'floating-lyrics', 'large-screen', 'large-screen-dock', 'queue', 'navigation', 'overlay', 'plugin-page'],
+  'builtinLayouts': [
+    {
+      'kind': 'builtin',
+      'schema': 1,
+      'reference': 'builtin/compact-player@1',
+      'surface': 'compact-player',
+      'version': 1,
+      'title': '内置紧凑播放页',
+      'default': true,
+      'platforms': ['ios', 'android', 'harmony'],
+      'capabilities': ['visual.layout'],
+      'regions': [
+        {'id': 'player.back', 'accept': 'control', 'optional': false},
+        {'id': 'player.actions', 'accept': 'control', 'optional': true},
+        {'id': 'player.cover', 'accept': 'artwork', 'optional': true},
+        {'id': 'player.title', 'accept': 'title', 'optional': false},
+        {'id': 'player.favorite', 'accept': 'control', 'optional': false},
+        {'id': 'player.meta_actions', 'accept': 'control', 'optional': true},
+        {'id': 'player.lyrics', 'accept': 'text.line', 'optional': false},
+        {'id': 'player.overlay', 'accept': 'control', 'optional': true},
+        {'id': 'player.mode', 'accept': 'control', 'optional': true},
+        {'id': 'player.previous', 'accept': 'control', 'optional': false},
+        {'id': 'player.primary', 'accept': 'control', 'optional': false, 'requiredAction': 'playPause'},
+        {'id': 'player.next', 'accept': 'control', 'optional': false},
+        {'id': 'player.queue', 'accept': 'control', 'optional': false},
+        {'id': 'player.lyrics_toggle', 'accept': 'control', 'optional': true},
+        {'id': 'player.progress', 'accept': 'progress', 'optional': false},
+        {'id': 'player.toolbar', 'accept': 'control', 'optional': true},
+        {'id': 'player.volume', 'accept': 'control', 'optional': true},
+        {'id': 'player.accessory', 'accept': 'widget', 'optional': true}
+      ],
+      'document': {
+        'schema': 1,
+        'surface': 'compact-player',
+        'platforms': ['ios', 'android', 'harmony'],
+        'capabilities': ['visual.layout'],
+        'root': {
+          'type': 'column',
+          'id': 'player.page',
+          'children': [
+            {
+              'type': 'column',
+              'id': 'player.view',
+              'children': [
+                {
+                  'type': 'row',
+                  'id': 'player.topbar',
+                  'children': [
+                    {'type': 'region', 'id': 'player.back', 'accept': 'control'},
+                    {'type': 'region', 'id': 'player.actions', 'accept': 'control', 'optional': true}
+                  ]
+                },
+                {
+                  'type': 'column',
+                  'id': 'player.album',
+                  'children': [
+                    {'type': 'region', 'id': 'player.cover', 'accept': 'artwork', 'optional': true},
+                    {
+                      'type': 'column',
+                      'id': 'player.meta',
+                      'children': [
+                        {'type': 'region', 'id': 'player.title', 'accept': 'title'},
+                        {
+                          'type': 'row',
+                          'id': 'player.meta_action_row',
+                          'children': [
+                            {'type': 'region', 'id': 'player.favorite', 'accept': 'control'},
+                            {'type': 'region', 'id': 'player.meta_actions', 'accept': 'control', 'optional': true}
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {'type': 'region', 'id': 'player.lyrics', 'accept': 'text.line'},
+                {'type': 'region', 'id': 'player.overlay', 'accept': 'control', 'optional': true}
+              ]
+            },
+            {
+              'type': 'row',
+              'id': 'player.dock',
+              'children': [
+                {
+                  'type': 'column',
+                  'id': 'player.dock_center',
+                  'children': [
+                    {
+                      'type': 'row',
+                      'id': 'player.dock_controls',
+                      'children': [
+                        {'type': 'region', 'id': 'player.mode', 'accept': 'control', 'optional': true},
+                        {'type': 'region', 'id': 'player.previous', 'accept': 'control'},
+                        {'type': 'region', 'id': 'player.primary', 'accept': 'control', 'requiredAction': 'playPause'},
+                        {'type': 'region', 'id': 'player.next', 'accept': 'control'},
+                        {'type': 'region', 'id': 'player.queue', 'accept': 'control'},
+                        {'type': 'region', 'id': 'player.lyrics_toggle', 'accept': 'control', 'optional': true}
+                      ]
+                    },
+                    {'type': 'region', 'id': 'player.progress', 'accept': 'progress'}
+                  ]
+                },
+                {'type': 'region', 'id': 'player.toolbar', 'accept': 'control', 'optional': true},
+                {'type': 'region', 'id': 'player.volume', 'accept': 'control', 'optional': true},
+                {'type': 'region', 'id': 'player.accessory', 'accept': 'widget', 'optional': true}
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      'kind': 'builtin',
+      'schema': 1,
+      'reference': 'builtin/floating-lyrics@1',
+      'surface': 'floating-lyrics',
+      'version': 1,
+      'title': '内置悬浮歌词页',
+      'default': true,
+      'platforms': ['macos', 'windows', 'linux', 'android'],
+      'capabilities': ['visual.layout'],
+      'regions': [{'id': 'lyrics.content', 'accept': ['text.line', 'text.word'], 'optional': false}],
+      'document': {'schema': 1, 'surface': 'floating-lyrics', 'platforms': ['macos', 'windows', 'linux', 'android'], 'capabilities': ['visual.layout'], 'root': {'type': 'column', 'children': [{'type': 'region', 'id': 'lyrics.content', 'accept': ['text.line', 'text.word'], 'grow': 1}]}}
+    },
+    {
+      'kind': 'builtin',
+      'schema': 1,
+      'reference': 'builtin/immersive@1',
+      'surface': 'immersive',
+      'version': 1,
+      'title': '内置沉浸播放页',
+      'default': true,
+      'platforms': ['macos', 'windows', 'linux', 'ios', 'android', 'harmony'],
+      'capabilities': ['visual.layout'],
+      'regions': [
+        {'id': 'player.back', 'accept': 'control', 'optional': false},
+        {'id': 'player.title', 'accept': 'title', 'optional': false},
+        {'id': 'player.favorite', 'accept': 'control', 'optional': false},
+        {'id': 'player.cover', 'accept': 'artwork', 'optional': true},
+        {'id': 'player.lyrics', 'accept': 'text.line', 'optional': false},
+        {'id': 'player.progress', 'accept': 'progress', 'optional': false},
+        {'id': 'player.accessory', 'accept': 'widget', 'optional': true},
+        {'id': 'player.transport', 'accept': 'control', 'optional': false},
+        {'id': 'player.volume', 'accept': 'control', 'optional': true},
+        {'id': 'player.lyrics_toggle', 'accept': 'control', 'optional': false},
+        {'id': 'player.queue', 'accept': 'control', 'optional': false}
+      ],
+      'document': {
+        'schema': 1,
+        'surface': 'immersive',
+        'platforms': ['macos', 'windows', 'linux', 'ios', 'android', 'harmony'],
+        'capabilities': ['visual.layout'],
+        'root': {
+          'type': 'column',
+          'gap': 'medium',
+          'padding': 'medium',
+          'children': [
+            {
+              'type': 'row',
+              'gap': 'small',
+              'align': 'center',
+              'children': [
+                {'type': 'region', 'id': 'player.back', 'accept': 'control'},
+                {'type': 'region', 'id': 'player.title', 'accept': 'title', 'grow': 1},
+                {'type': 'region', 'id': 'player.favorite', 'accept': 'control'}
+              ]
+            },
+            {
+              'type': 'row',
+              'gap': 'medium',
+              'grow': 1,
+              'children': [
+                {'type': 'region', 'id': 'player.cover', 'accept': 'artwork', 'optional': true, 'grow': 1},
+                {'type': 'region', 'id': 'player.lyrics', 'accept': 'text.line', 'grow': 1, 'minHeight': 120}
+              ]
+            },
+            {'type': 'region', 'id': 'player.progress', 'accept': 'progress'},
+            {
+              'type': 'row',
+              'gap': 'small',
+              'align': 'center',
+              'children': [
+                {'type': 'region', 'id': 'player.accessory', 'accept': 'widget', 'optional': true, 'width': 104},
+                {'type': 'region', 'id': 'player.transport', 'accept': 'control', 'grow': 1},
+                {'type': 'region', 'id': 'player.volume', 'accept': 'control', 'optional': true},
+                {'type': 'region', 'id': 'player.lyrics_toggle', 'accept': 'control'},
+                {'type': 'region', 'id': 'player.queue', 'accept': 'control'}
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      'kind': 'builtin',
+      'schema': 1,
+      'reference': 'builtin/large-screen@1',
+      'surface': 'large-screen',
+      'version': 1,
+      'title': '内置大屏播放页',
+      'default': true,
+      'platforms': ['car'],
+      'capabilities': ['visual.layout'],
+      'regions': [
+        {'id': 'player.back', 'accept': 'control', 'optional': false},
+        {'id': 'player.heading', 'accept': 'title', 'optional': true},
+        {'id': 'player.toolbar', 'accept': 'control', 'optional': true},
+        {'id': 'player.queue', 'accept': 'control', 'optional': true},
+        {'id': 'player.replace_video', 'accept': 'control', 'optional': true},
+        {'id': 'player.lyrics_toggle', 'accept': 'control', 'optional': false},
+        {'id': 'player.cover', 'accept': 'artwork', 'optional': true},
+        {'id': 'player.title', 'accept': 'title', 'optional': false},
+        {'id': 'player.progress', 'accept': 'progress', 'optional': false},
+        {'id': 'player.transport', 'accept': 'control', 'optional': false},
+        {'id': 'player.error', 'accept': 'control', 'optional': true},
+        {'id': 'player.lyrics', 'accept': 'text.line', 'optional': false},
+        {'id': 'player.lyrics_progress', 'accept': 'progress', 'optional': true},
+        {'id': 'player.favorite', 'accept': 'control', 'optional': false},
+        {'id': 'player.mode', 'accept': 'control', 'optional': true},
+        {'id': 'player.collection', 'accept': 'control', 'optional': true},
+        {'id': 'player.lyrics_queue', 'accept': 'control', 'optional': true},
+        {'id': 'player.lyrics_chapter', 'accept': 'control', 'optional': true},
+        {'id': 'player.actions', 'accept': 'control', 'optional': true},
+        {'id': 'player.volume', 'accept': 'control', 'optional': true},
+        {'id': 'player.lyrics_transport', 'accept': 'control', 'optional': true},
+        {'id': 'player.lyrics_tools', 'accept': 'control', 'optional': true},
+        {'id': 'player.lyrics_error', 'accept': 'control', 'optional': true}
+      ],
+      'document': {
+        'schema': 1,
+        'surface': 'large-screen',
+        'platforms': ['car'],
+        'capabilities': ['visual.layout'],
+        'root': {
+          'type': 'column',
+          'id': 'large.player',
+          'children': [
+            {
+              'type': 'row',
+              'id': 'large.header',
+              'children': [
+                {'type': 'region', 'id': 'player.back', 'accept': 'control'},
+                {'type': 'region', 'id': 'player.heading', 'accept': 'title', 'optional': true, 'grow': 1},
+                {
+                  'type': 'row',
+                  'id': 'large.header_actions',
+                  'children': [
+                    {'type': 'region', 'id': 'player.toolbar', 'accept': 'control', 'optional': true},
+                    {'type': 'region', 'id': 'player.queue', 'accept': 'control', 'optional': true},
+                    {'type': 'region', 'id': 'player.replace_video', 'accept': 'control', 'optional': true}
+                  ]
+                },
+                {'type': 'region', 'id': 'player.lyrics_toggle', 'accept': 'control'}
+              ]
+            },
+            {
+              'type': 'row',
+              'id': 'large.body',
+              'children': [
+                {
+                  'type': 'column',
+                  'id': 'large.info',
+                  'children': [
+                    {'type': 'region', 'id': 'player.cover', 'accept': 'artwork', 'optional': true},
+                    {'type': 'region', 'id': 'player.title', 'accept': 'title'},
+                    {'type': 'region', 'id': 'player.progress', 'accept': 'progress'},
+                    {'type': 'region', 'id': 'player.transport', 'accept': 'control'},
+                    {'type': 'region', 'id': 'player.error', 'accept': 'control', 'optional': true}
+                  ]
+                },
+                {'type': 'region', 'id': 'player.lyrics', 'accept': 'text.line', 'grow': 1}
+              ]
+            },
+            {
+              'type': 'row',
+              'id': 'large.footer',
+              'children': [
+                {'type': 'region', 'id': 'player.lyrics_progress', 'accept': 'progress', 'optional': true},
+                {
+                  'type': 'row',
+                  'id': 'large.extras',
+                  'children': [
+                    {'type': 'region', 'id': 'player.favorite', 'accept': 'control'},
+                    {'type': 'region', 'id': 'player.mode', 'accept': 'control', 'optional': true},
+                    {'type': 'region', 'id': 'player.collection', 'accept': 'control', 'optional': true},
+                    {'type': 'region', 'id': 'player.lyrics_queue', 'accept': 'control', 'optional': true},
+                    {'type': 'region', 'id': 'player.lyrics_chapter', 'accept': 'control', 'optional': true},
+                    {'type': 'region', 'id': 'player.actions', 'accept': 'control', 'optional': true},
+                    {'type': 'region', 'id': 'player.volume', 'accept': 'control', 'optional': true}
+                  ]
+                },
+                {'type': 'region', 'id': 'player.lyrics_transport', 'accept': 'control', 'optional': true},
+                {'type': 'region', 'id': 'player.lyrics_tools', 'accept': 'control', 'optional': true},
+                {'type': 'region', 'id': 'player.lyrics_error', 'accept': 'control', 'optional': true}
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      'kind': 'builtin',
+      'schema': 1,
+      'reference': 'builtin/large-screen-dock@1',
+      'surface': 'large-screen-dock',
+      'version': 1,
+      'title': '内置大屏常驻播放栏',
+      'default': true,
+      'platforms': ['car'],
+      'capabilities': ['visual.layout'],
+      'regions': [
+        {'id': 'player.title', 'accept': 'title', 'optional': false},
+        {'id': 'player.transport', 'accept': 'control', 'optional': false},
+        {'id': 'player.actions', 'accept': 'control', 'optional': true},
+        {'id': 'player.queue', 'accept': 'control', 'optional': false}
+      ],
+      'document': {
+        'schema': 1,
+        'surface': 'large-screen-dock',
+        'platforms': ['car'],
+        'capabilities': ['visual.layout'],
+        'root': {
+          'type': 'row',
+          'id': 'large.dock',
+          'children': [
+            {'type': 'region', 'id': 'player.title', 'accept': 'title'},
+            {'type': 'region', 'id': 'player.transport', 'accept': 'control'},
+            {
+              'type': 'row',
+              'id': 'large.dock_actions',
+              'children': [
+                {'type': 'region', 'id': 'player.actions', 'accept': 'control', 'optional': true},
+                {'type': 'region', 'id': 'player.queue', 'accept': 'control'}
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      'kind': 'builtin',
+      'schema': 1,
+      'reference': 'builtin/lyrics@1',
+      'surface': 'lyrics',
+      'version': 1,
+      'title': '内置歌词页',
+      'default': true,
+      'platforms': ['macos', 'windows', 'linux', 'ios', 'android', 'harmony'],
+      'capabilities': ['visual.layout'],
+      'regions': [
+        {'id': 'player.back', 'accept': 'control', 'optional': false},
+        {'id': 'player.actions', 'accept': 'control', 'optional': true},
+        {'id': 'player.cover', 'accept': 'artwork', 'optional': true},
+        {'id': 'player.title', 'accept': 'title', 'optional': false},
+        {'id': 'player.lyrics', 'accept': 'text.line', 'optional': false},
+        {'id': 'player.overlay', 'accept': 'control', 'optional': true},
+        {'id': 'player.collapse', 'accept': 'control', 'optional': true},
+        {'id': 'player.favorite', 'accept': 'control', 'optional': false},
+        {'id': 'player.mode', 'accept': 'control', 'optional': true},
+        {'id': 'player.transport', 'accept': 'control', 'optional': false},
+        {'id': 'player.lyrics_toggle', 'accept': 'control', 'optional': true},
+        {'id': 'player.queue', 'accept': 'control', 'optional': false},
+        {'id': 'player.progress', 'accept': 'progress', 'optional': false},
+        {'id': 'player.accessory', 'accept': 'widget', 'optional': true},
+        {'id': 'player.toolbar', 'accept': 'control', 'optional': true},
+        {'id': 'player.volume', 'accept': 'control', 'optional': true},
+        {'id': 'player.commands', 'accept': 'control', 'optional': true}
+      ],
+      'document': {
+        'schema': 1,
+        'surface': 'lyrics',
+        'platforms': ['macos', 'windows', 'linux', 'ios', 'android', 'harmony'],
+        'capabilities': ['visual.layout'],
+        'root': {
+          'type': 'column',
+          'id': 'player.page',
+          'children': [
+            {
+              'type': 'column',
+              'id': 'player.view',
+              'children': [
+                {
+                  'type': 'row',
+                  'id': 'player.topbar',
+                  'children': [
+                    {'type': 'region', 'id': 'player.back', 'accept': 'control'},
+                    {'type': 'region', 'id': 'player.actions', 'accept': 'control', 'optional': true}
+                  ]
+                },
+                {
+                  'type': 'column',
+                  'id': 'player.album',
+                  'children': [
+                    {'type': 'region', 'id': 'player.cover', 'accept': 'artwork', 'optional': true},
+                    {'type': 'column', 'id': 'player.meta', 'children': [{'type': 'region', 'id': 'player.title', 'accept': 'title'}]}
+                  ]
+                },
+                {'type': 'region', 'id': 'player.lyrics', 'accept': 'text.line'},
+                {'type': 'region', 'id': 'player.overlay', 'accept': 'control', 'optional': true}
+              ]
+            },
+            {
+              'type': 'row',
+              'id': 'player.dock',
+              'children': [
+                {
+                  'type': 'row',
+                  'id': 'player.dock_track_group',
+                  'children': [
+                    {'type': 'region', 'id': 'player.collapse', 'accept': 'control', 'optional': true},
+                    {'type': 'region', 'id': 'player.favorite', 'accept': 'control'}
+                  ]
+                },
+                {
+                  'type': 'column',
+                  'id': 'player.dock_center',
+                  'children': [
+                    {
+                      'type': 'row',
+                      'id': 'player.dock_controls',
+                      'children': [
+                        {'type': 'region', 'id': 'player.mode', 'accept': 'control', 'optional': true},
+                        {'type': 'region', 'id': 'player.transport', 'accept': 'control'},
+                        {'type': 'region', 'id': 'player.lyrics_toggle', 'accept': 'control', 'optional': true},
+                        {'type': 'region', 'id': 'player.queue', 'accept': 'control'}
+                      ]
+                    },
+                    {'type': 'region', 'id': 'player.progress', 'accept': 'progress'}
+                  ]
+                },
+                {
+                  'type': 'row',
+                  'id': 'player.dock_tools',
+                  'children': [
+                    {'type': 'region', 'id': 'player.accessory', 'accept': 'widget', 'optional': true},
+                    {'type': 'region', 'id': 'player.toolbar', 'accept': 'control', 'optional': true},
+                    {'type': 'region', 'id': 'player.volume', 'accept': 'control', 'optional': true},
+                    {'type': 'region', 'id': 'player.commands', 'accept': 'control', 'optional': true}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      'kind': 'builtin',
+      'schema': 1,
+      'reference': 'builtin/mini-player@1',
+      'surface': 'mini-player',
+      'version': 1,
+      'title': '内置迷你播放器附件',
+      'default': true,
+      'platforms': ['macos', 'windows', 'linux'],
+      'capabilities': ['visual.layout'],
+      'regions': [
+        {'id': 'player.accessory', 'accept': 'widget', 'optional': true},
+        {'id': 'player.volume', 'accept': 'control', 'optional': false, 'requiredAction': 'volume'}
+      ],
+      'document': {
+        'schema': 1,
+        'surface': 'mini-player',
+        'platforms': ['macos', 'windows', 'linux'],
+        'capabilities': ['visual.layout'],
+        'root': {
+          'type': 'column',
+          'gap': 'small',
+          'padding': 'small',
+          'children': [
+            {
+              'type': 'row',
+              'gap': 'small',
+              'align': 'center',
+              'children': [
+                {'type': 'region', 'id': 'player.accessory', 'accept': 'widget', 'optional': true, 'width': 96},
+                {'type': 'region', 'id': 'player.volume', 'accept': 'control', 'requiredAction': 'volume', 'grow': 1}
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      'kind': 'builtin',
+      'schema': 1,
+      'reference': 'builtin/mini-player-window@1',
+      'surface': 'mini-player-window',
+      'version': 1,
+      'title': '内置迷你播放窗口',
+      'default': true,
+      'platforms': ['macos', 'windows', 'linux'],
+      'capabilities': ['visual.layout'],
+      'regions': [
+        {'id': 'player.collapse', 'accept': 'control', 'optional': false},
+        {'id': 'player.back', 'accept': 'control', 'optional': false},
+        {'id': 'player.cover', 'accept': 'artwork', 'optional': true},
+        {'id': 'player.title', 'accept': 'title', 'optional': false},
+        {'id': 'player.favorite', 'accept': 'control', 'optional': false},
+        {'id': 'player.transport', 'accept': 'control', 'optional': false},
+        {'id': 'player.queue', 'accept': 'control', 'optional': false},
+        {'id': 'player.lyrics_toggle', 'accept': 'control', 'optional': false},
+        {'id': 'player.volume', 'accept': 'control', 'optional': true},
+        {'id': 'player.progress', 'accept': 'progress', 'optional': false}
+      ],
+      'document': {
+        'schema': 1,
+        'surface': 'mini-player-window',
+        'platforms': ['macos', 'windows', 'linux'],
+        'capabilities': ['visual.layout'],
+        'root': {
+          'type': 'column',
+          'id': 'player.mini',
+          'children': [
+            {
+              'type': 'row',
+              'id': 'player.window_actions',
+              'children': [
+                {'type': 'region', 'id': 'player.collapse', 'accept': 'control'},
+                {'type': 'region', 'id': 'player.back', 'accept': 'control'}
+              ]
+            },
+            {'type': 'region', 'id': 'player.cover', 'accept': 'artwork', 'optional': true},
+            {'type': 'region', 'id': 'player.title', 'accept': 'title'},
+            {
+              'type': 'row',
+              'id': 'player.window_controls',
+              'children': [
+                {'type': 'region', 'id': 'player.favorite', 'accept': 'control'},
+                {'type': 'region', 'id': 'player.transport', 'accept': 'control'},
+                {'type': 'region', 'id': 'player.queue', 'accept': 'control'},
+                {'type': 'region', 'id': 'player.lyrics_toggle', 'accept': 'control'},
+                {'type': 'region', 'id': 'player.volume', 'accept': 'control', 'optional': true}
+              ]
+            },
+            {'type': 'region', 'id': 'player.progress', 'accept': 'progress'}
+          ]
+        }
+      }
+    },
+    {
+      'kind': 'builtin',
+      'schema': 1,
+      'reference': 'builtin/player@1',
+      'surface': 'player',
+      'version': 1,
+      'title': '内置播放页',
+      'default': true,
+      'platforms': ['macos', 'windows', 'linux', 'ios', 'android', 'harmony'],
+      'capabilities': ['visual.layout'],
+      'regions': [
+        {'id': 'player.back', 'accept': 'control', 'optional': false},
+        {'id': 'player.actions', 'accept': 'control', 'optional': true},
+        {'id': 'player.cover', 'accept': 'artwork', 'optional': true},
+        {'id': 'player.title', 'accept': 'title', 'optional': false},
+        {'id': 'player.lyrics', 'accept': 'text.line', 'optional': false},
+        {'id': 'player.overlay', 'accept': 'control', 'optional': true},
+        {'id': 'player.collapse', 'accept': 'control', 'optional': true},
+        {'id': 'player.favorite', 'accept': 'control', 'optional': false},
+        {'id': 'player.mode', 'accept': 'control', 'optional': true},
+        {'id': 'player.transport', 'accept': 'control', 'optional': false},
+        {'id': 'player.lyrics_toggle', 'accept': 'control', 'optional': true},
+        {'id': 'player.queue', 'accept': 'control', 'optional': false},
+        {'id': 'player.progress', 'accept': 'progress', 'optional': false},
+        {'id': 'player.accessory', 'accept': 'widget', 'optional': true},
+        {'id': 'player.toolbar', 'accept': 'control', 'optional': true},
+        {'id': 'player.volume', 'accept': 'control', 'optional': true},
+        {'id': 'player.commands', 'accept': 'control', 'optional': true}
+      ],
+      'document': {
+        'schema': 1,
+        'surface': 'player',
+        'platforms': ['macos', 'windows', 'linux', 'ios', 'android', 'harmony'],
+        'capabilities': ['visual.layout'],
+        'root': {
+          'type': 'column',
+          'id': 'player.page',
+          'children': [
+            {
+              'type': 'column',
+              'id': 'player.view',
+              'children': [
+                {
+                  'type': 'row',
+                  'id': 'player.topbar',
+                  'children': [
+                    {'type': 'region', 'id': 'player.back', 'accept': 'control'},
+                    {'type': 'region', 'id': 'player.actions', 'accept': 'control', 'optional': true}
+                  ]
+                },
+                {
+                  'type': 'column',
+                  'id': 'player.album',
+                  'children': [
+                    {'type': 'region', 'id': 'player.cover', 'accept': 'artwork', 'optional': true},
+                    {'type': 'column', 'id': 'player.meta', 'children': [{'type': 'region', 'id': 'player.title', 'accept': 'title'}]}
+                  ]
+                },
+                {'type': 'region', 'id': 'player.lyrics', 'accept': 'text.line'},
+                {'type': 'region', 'id': 'player.overlay', 'accept': 'control', 'optional': true}
+              ]
+            },
+            {
+              'type': 'row',
+              'id': 'player.dock',
+              'children': [
+                {
+                  'type': 'row',
+                  'id': 'player.dock_track_group',
+                  'children': [
+                    {'type': 'region', 'id': 'player.collapse', 'accept': 'control', 'optional': true},
+                    {'type': 'region', 'id': 'player.favorite', 'accept': 'control'}
+                  ]
+                },
+                {
+                  'type': 'column',
+                  'id': 'player.dock_center',
+                  'children': [
+                    {
+                      'type': 'row',
+                      'id': 'player.dock_controls',
+                      'children': [
+                        {'type': 'region', 'id': 'player.mode', 'accept': 'control', 'optional': true},
+                        {'type': 'region', 'id': 'player.transport', 'accept': 'control'},
+                        {'type': 'region', 'id': 'player.lyrics_toggle', 'accept': 'control', 'optional': true},
+                        {'type': 'region', 'id': 'player.queue', 'accept': 'control'}
+                      ]
+                    },
+                    {'type': 'region', 'id': 'player.progress', 'accept': 'progress'}
+                  ]
+                },
+                {
+                  'type': 'row',
+                  'id': 'player.dock_tools',
+                  'children': [
+                    {'type': 'region', 'id': 'player.accessory', 'accept': 'widget', 'optional': true},
+                    {'type': 'region', 'id': 'player.toolbar', 'accept': 'control', 'optional': true},
+                    {'type': 'region', 'id': 'player.volume', 'accept': 'control', 'optional': true},
+                    {'type': 'region', 'id': 'player.commands', 'accept': 'control', 'optional': true}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      'kind': 'builtin',
+      'schema': 1,
+      'reference': 'builtin/player-bar@1',
+      'surface': 'player-bar',
+      'version': 1,
+      'title': '内置常驻播放栏',
+      'default': true,
+      'platforms': ['macos', 'windows', 'linux', 'ios', 'android', 'harmony'],
+      'capabilities': ['visual.layout'],
+      'regions': [
+        {'id': 'player.title', 'accept': 'title', 'optional': false},
+        {'id': 'player.favorite', 'accept': 'control', 'optional': false},
+        {'id': 'player.collapse', 'accept': 'control', 'optional': true},
+        {'id': 'player.mode', 'accept': 'control', 'optional': true},
+        {'id': 'player.transport', 'accept': 'control', 'optional': false},
+        {'id': 'player.lyrics_toggle', 'accept': 'control', 'optional': true},
+        {'id': 'player.queue', 'accept': 'control', 'optional': false},
+        {'id': 'player.progress', 'accept': 'progress', 'optional': false},
+        {'id': 'player.toolbar', 'accept': 'control', 'optional': true},
+        {'id': 'player.volume', 'accept': 'control', 'optional': true},
+        {'id': 'player.commands', 'accept': 'control', 'optional': true}
+      ],
+      'document': {
+        'schema': 1,
+        'surface': 'player-bar',
+        'platforms': ['macos', 'windows', 'linux', 'ios', 'android', 'harmony'],
+        'capabilities': ['visual.layout'],
+        'root': {
+          'type': 'column',
+          'id': 'player.bar',
+          'children': [
+            {
+              'type': 'row',
+              'id': 'player.bar_track_group',
+              'children': [
+                {'type': 'region', 'id': 'player.title', 'accept': 'title'},
+                {'type': 'region', 'id': 'player.favorite', 'accept': 'control'}
+              ]
+            },
+            {'type': 'row', 'id': 'player.bar_track_group_lyrics', 'children': [{'type': 'region', 'id': 'player.collapse', 'accept': 'control', 'optional': true}]},
+            {
+              'type': 'column',
+              'id': 'player.bar_center',
+              'children': [
+                {
+                  'type': 'row',
+                  'id': 'player.bar_controls',
+                  'children': [
+                    {'type': 'region', 'id': 'player.mode', 'accept': 'control', 'optional': true},
+                    {'type': 'region', 'id': 'player.transport', 'accept': 'control'},
+                    {'type': 'region', 'id': 'player.lyrics_toggle', 'accept': 'control', 'optional': true},
+                    {'type': 'region', 'id': 'player.queue', 'accept': 'control'}
+                  ]
+                },
+                {'type': 'region', 'id': 'player.progress', 'accept': 'progress'}
+              ]
+            },
+            {
+              'type': 'row',
+              'id': 'player.bar_tools',
+              'children': [
+                {'type': 'region', 'id': 'player.toolbar', 'accept': 'control', 'optional': true},
+                {'type': 'region', 'id': 'player.volume', 'accept': 'control', 'optional': true},
+                {'type': 'region', 'id': 'player.commands', 'accept': 'control', 'optional': true}
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  'layoutDerivation': {
+    'schema': 1,
+    'minimumApp': '0.6.3',
+    'maxVersion': 10000,
+    'strictSurfacePlatforms': ['mini-player-window', 'player-bar'],
+    'documentKeys': ['schema', 'surface', 'base', 'adjustments', 'platforms', 'capabilities'],
+    'baseKeys': ['kind', 'surface', 'version', 'reference'],
+    'adjustments': {'replace': {'required': ['op', 'region', 'node'], 'optional': []}, 'hide': {'required': ['op', 'region'], 'optional': []}, 'remove': {'required': ['op', 'region'], 'optional': []}, 'move': {'required': ['op', 'region'], 'optional': ['before', 'after']}}
+  },
   'inputs': [
     {'id': 'navigation.progress', 'unit': 'ratio', 'capability': 'navigation.progress'},
     {'id': 'navigation.tabs', 'unit': 'ratio', 'capability': 'navigation.tabs'},
@@ -1610,6 +2352,9 @@ const visualUnsupportedSet = new Set(VISUAL.unsupportedCapabilities)
 const visualActionMap = new Map(Object.entries(VISUAL.actions).map(([key, value]) => [key, value]))
 const visualHostControlSet = new Set(VISUAL.hostControls)
 const visualHostCategorySet = new Set(VISUAL.hostRefCategories)
+export function isVisualHostControl(value) {
+  return typeof value === 'string' && visualHostControlSet.has(value)
+}
 const visualEasingSet = new Set(VISUAL.easings)
 const visualNodeOpSet = new Set(VISUAL.nodeOps)
 const visualParamTypeSet = new Set(VISUAL.paramTypes)
@@ -2258,7 +3003,7 @@ const visualTreeAllowed = {
   stack: ['type', ...visualTreeGeometry, ...visualTreeContainer],
   grid: ['type', ...visualTreeGeometry, ...visualTreeContainer],
   absolute: ['type', ...visualTreeGeometry, 'children', 'anchor'],
-  region: ['type', ...visualTreeGeometry, 'accept', 'optional', 'requiredAction', 'children'],
+  region: ['type', ...visualTreeGeometry, 'accept', 'optional', 'requiredAction', 'hidden', 'children'],
   component: ['type', ...visualTreeGeometry, 'ref', 'params'],
   widget: ['type', ...visualTreeGeometry, 'ref', 'params'],
   space: ['type', ...visualTreeGeometry],
@@ -2318,6 +3063,10 @@ function visualTreeRegion(node, field) {
   }
   if (node.optional !== undefined) visualBoolean(node.optional, field + '.optional')
   if (node.requiredAction !== undefined) visualChoice(node.requiredAction, field + '.requiredAction', visualHostControlSet)
+  if (node.hidden !== undefined) {
+    visualBoolean(node.hidden, field + '.hidden')
+    if (node.hidden === true && node.requiredAction !== undefined) visualInvalid(field + '.hidden')
+  }
 }
 function visualTreeComponent(node, field, manifest) {
   visualRef(node.ref, field + '.ref', {manifest, categories: ['widgets', 'effects']})
@@ -2600,7 +3349,7 @@ function visualValidateLayouts(context) {
 }
 function visualPresetLayout(value, field, manifest) {
   if (value === undefined) return false
-  visualRef(value, field, {manifest, categories: ['layouts']})
+  visualRef(value, field, {manifest, categories: ['layouts'], allowHost: false})
   return true
 }
 function visualPresetBindings(value, field, manifest) {
@@ -2661,6 +3410,439 @@ function visualValidateRequiredCapabilities(required, platforms, field) {
     if (!supported || visualUnsupportedSet.has(name) || !platforms.every(platform => supported.includes(platform))) visualInvalid(field, 'Missing required capability: ' + name)
   }
 }
+const builtinLayoutCatalog = VISUAL.builtinLayouts
+const layoutDerivation = VISUAL.layoutDerivation
+const derivationDocumentKeySet = new Set(layoutDerivation.documentKeys)
+const derivationBaseKeySet = new Set(layoutDerivation.baseKeys)
+const builtinReferencePattern = /^builtin\/([a-z][a-z0-9-]{0,63})@([1-9]\d{0,4})$/
+function visualVersionParts(value) {
+  if (typeof value !== 'string') return undefined
+  const raw = value.split('.')
+  if (raw.length !== 3 || raw.some(part => part !== '0' && !/^[1-9]\d{0,8}$/.test(part))) return undefined
+  const parts = raw.map(Number)
+  if (parts.some(part => !Number.isSafeInteger(part) || part < 0)) return undefined
+  return parts
+}
+export function visualVersionAtLeast(version, minimum) {
+  const left = visualVersionParts(version)
+  const right = visualVersionParts(minimum)
+  if (!left || !right) return false
+  return left[0] > right[0] || (left[0] === right[0] && (left[1] > right[1] || (left[1] === right[1] && left[2] >= right[2])))
+}
+export function visualDocumentMinimumApp(category, document) {
+  return category === 'layouts' && isVisualDerivedLayoutDocument(document) ? VISUAL_LAYOUT_DERIVATION_MIN_APP : VISUAL_MIN_APP
+}
+function deepFreezeContract(value) {
+  if (Array.isArray(value)) {
+    for (const item of value) deepFreezeContract(item)
+    return Object.freeze(value)
+  }
+  if (value && typeof value === 'object') {
+    for (const item of Object.values(value)) deepFreezeContract(item)
+    return Object.freeze(value)
+  }
+  return value
+}
+deepFreezeContract(builtinLayoutCatalog)
+export const VISUAL_BUILTIN_LAYOUTS = builtinLayoutCatalog
+export function visualBuiltinLayoutReference(surface, version) {
+  return 'builtin/' + surface + '@' + version
+}
+function validBuiltinVersion(value) {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 1 && value <= layoutDerivation.maxVersion
+}
+function validBuiltinSurface(value) {
+  return typeof value === 'string' && visualSurfaceSet.has(value)
+}
+export function parseVisualBuiltinLayoutReference(value) {
+  if (typeof value === 'string') {
+    const override = value
+    return parseBuiltinReferenceString(override)
+  }
+  if (!plain(value)) return undefined
+  for (const key of Object.keys(value)) if (!derivationBaseKeySet.has(key)) return undefined
+  if (value.kind !== undefined && value.kind !== 'builtin') return undefined
+  if (value.surface === undefined && value.version === undefined) return typeof value.reference === 'string' ? parseBuiltinReferenceString(value.reference) : undefined
+  if (!validBuiltinSurface(value.surface) || !validBuiltinVersion(value.version)) return undefined
+  const reference = visualBuiltinLayoutReference(value.surface, value.version)
+  if (value.reference !== undefined && value.reference !== reference) return undefined
+  return Object.freeze({kind: 'builtin', surface: value.surface, version: value.version, reference})
+}
+function parseBuiltinReferenceString(value) {
+  const match = builtinReferencePattern.exec(value)
+  if (!match) return undefined
+  const surface = match[1]
+  const version = Number(match[2])
+  if (!validBuiltinSurface(surface) || !validBuiltinVersion(version)) return undefined
+  return Object.freeze({kind: 'builtin', surface, version, reference: visualBuiltinLayoutReference(surface, version)})
+}
+export function listVisualBuiltinLayouts(surface) {
+  if (typeof surface !== 'string') return builtinLayoutCatalog
+  return Object.freeze(builtinLayoutCatalog.filter(record => record.surface === surface))
+}
+export function getVisualBuiltinLayout(surface, version) {
+  if (version === undefined) return builtinLayoutCatalog.find(record => record.surface === surface && record.default)
+  if (!validBuiltinVersion(version)) return undefined
+  return builtinLayoutCatalog.find(record => record.surface === surface && record.version === version)
+}
+export function resolveVisualBuiltinLayout(surface, options = {}) {
+  if (!validBuiltinSurface(surface)) return {ok: false, reason: 'not_found'}
+  const record = getVisualBuiltinLayout(surface, options.version)
+  if (!record) return {ok: false, reason: 'not_found'}
+  if (options.platform && !record.platforms.includes(options.platform)) return {ok: false, reason: 'platform_excluded'}
+  const builtin = Object.freeze({kind: 'builtin', surface: record.surface, version: record.version, reference: record.reference})
+  return {
+    ok: true,
+    entry: Object.freeze({target: 'layout:' + surface, kind: 'builtin', source: 'builtin', builtin}),
+    layout: record.document,
+    surface: record.surface,
+    version: record.version,
+    reference: record.reference,
+    record
+  }
+}
+export function isVisualDerivedLayoutDocument(value) {
+  return plain(value) && (Object.hasOwn(value, 'base') || Object.hasOwn(value, 'adjustments'))
+}
+function derivationFailure(reason, field) {
+  return {ok: false, reason, ...(field ? {field} : {})}
+}
+function validDerivationRegionId(value) {
+  if (typeof value !== 'string' || value.length > 128) return false
+  const parts = value.split('.')
+  return parts.length >= 1 && parts.length <= 3 && parts.every(part => part.length <= 64 && visualRegionSegment(part))
+}
+function validDerivationPlatforms(value, allowed) {
+  if (!Array.isArray(value) || value.length < 1 || value.length > visualPlatformsAll.length) return false
+  const seen = new Set()
+  for (const item of value) {
+    if (typeof item !== 'string' || !visualPlatformSet.has(item) || seen.has(item)) return false
+    if (allowed && !allowed.includes(item)) return false
+    seen.add(item)
+  }
+  return true
+}
+// eslint-disable-next-line sonarjs/cognitive-complexity -- Capability declarations map to distinct invalid/capability reasons in one closed check.
+function derivationCapabilityReason(value, platforms, required) {
+  if (value === undefined) {
+    for (const name of required) {
+      const supported = visualCapabilityMap.get(name)
+      if (!supported || visualUnsupportedSet.has(name) || !platforms.every(platform => supported.includes(platform))) return 'capability_unavailable'
+    }
+    return undefined
+  }
+  if (!Array.isArray(value) || value.length > 32) return 'invalid_document'
+  const declared = new Set()
+  for (const item of value) {
+    if (typeof item !== 'string' || item.length < 1 || item.length > 64 || item.includes('\0')) return 'invalid_document'
+    if (declared.has(item)) return 'invalid_document'
+    declared.add(item)
+    const supported = visualCapabilityMap.get(item)
+    if (!supported || visualUnsupportedSet.has(item)) return 'capability_unavailable'
+    if (!platforms.every(platform => supported.includes(platform))) return 'capability_unavailable'
+  }
+  for (const name of required) if (!declared.has(name)) return 'capability_unavailable'
+  return undefined
+}
+function derivedReferenceCheck(value, field, manifest) {
+  if (typeof value !== 'string' || value.length < 1 || value.length > 200 || value.includes('\0')) return 'invalid_document'
+  const parts = value.split('/')
+  if (parts.length !== 3) return 'invalid_document'
+  const [namespace, category, id] = parts
+  if (namespace === 'host') return visualHostCategorySet.has(category) && visualHostControlSet.has(id) ? undefined : 'invalid_document'
+  if (!localId(id) || !visualPluginName(namespace) || !visualCategorySet.has(category)) return 'invalid_document'
+  if (category !== 'widgets' && category !== 'effects') return 'invalid_document'
+  if (!manifest) return undefined
+  if (namespace === manifest.id) {
+    const section = manifest.contributes?.[category]
+    return Array.isArray(section) && section.some(item => plain(item) && item.id === id) ? undefined : 'invalid_document'
+  }
+  return manifest.dependencies?.some(dependency => dependency.id === namespace) ? undefined : 'invalid_document'
+}
+// eslint-disable-next-line sonarjs/cognitive-complexity, @typescript-eslint/max-params -- Shared structural node check mirrors the SDK tree rules for pre-expansion validation.
+function derivedNodeCheck(value, field, state, depth, manifest) {
+  if (depth > VISUAL.limits.depth) return derivationFailure('reference_depth', field)
+  state.count++
+  if (state.count > VISUAL.limits.layoutNodes) return derivationFailure('unavailable', field)
+  if (!plain(value)) return derivationFailure('invalid_document', field)
+  const raw = value
+  let type
+  try {
+    type = visualChoice(raw.type, field + '.type', visualLayoutNodeSet)
+    const required = visualTreeRequired(type)
+    const node = visualRecord(raw, field, {required, optional: visualTreeAllowed[type].filter(key => !required.includes(key))})
+    visualTreeNodeId(node, field, {state, type})
+    visualTreeSize(node, field)
+    visualTreeLayout(node, type, field)
+    if (type === 'region') visualTreeRegion(node, field)
+    if (type === 'component' || type === 'widget') {
+      visualText(node.ref, field + '.ref', 200)
+      if (derivedReferenceCheck(node.ref, field + '.ref', manifest)) return derivationFailure('invalid_document', field + '.ref')
+      if (node.params !== undefined) visualScalarMap(node.params, field + '.params', VISUAL.limits.presetEntries)
+    }
+  } catch {
+    return derivationFailure('invalid_document', field)
+  }
+  if (visualTreeNeedsChildren(type, raw)) {
+    if (!Array.isArray(raw.children)) return derivationFailure('invalid_document', field + '.children')
+    if (raw.children.length > VISUAL.limits.layoutNodes) return derivationFailure('unavailable', field + '.children')
+    for (let index = 0; index < raw.children.length; index++) {
+      const child = derivedNodeCheck(raw.children[index], field + '.children[' + index + ']', state, depth + 1, manifest)
+      if (child) return child
+    }
+  }
+  return undefined
+}
+function derivedLayoutStructureCheck(document, manifest) {
+  const state = {count: 0, ids: new Set(), regions: new Set()}
+  const rootFailure = derivedNodeCheck(document.root, 'layout.root', state, 1, manifest)
+  if (rootFailure) return rootFailure
+  if (document.breakpoints === undefined) return undefined
+  if (!Array.isArray(document.breakpoints) || document.breakpoints.length < 1 || document.breakpoints.length > VISUAL.limits.breakpoints) return derivationFailure('invalid_document', 'layout.breakpoints')
+  const widths = new Set()
+  for (let index = 0; index < document.breakpoints.length; index++) {
+    const field = 'layout.breakpoints[' + index + ']'
+    const point = document.breakpoints[index]
+    if (!plain(point)) return derivationFailure('invalid_document', field)
+    try {
+      const item = visualRecord(point, field, {required: ['minWidth', 'root'], optional: ['maxWidth']})
+      const minWidth = visualInteger(item.minWidth, field + '.minWidth', {min: 0, max: 10000})
+      if (widths.has(minWidth)) return derivationFailure('invalid_document', field + '.minWidth')
+      widths.add(minWidth)
+      if (item.maxWidth !== undefined && visualInteger(item.maxWidth, field + '.maxWidth', {min: minWidth, max: 10000}) < minWidth) return derivationFailure('invalid_document', field + '.maxWidth')
+    } catch {
+      return derivationFailure('invalid_document', field)
+    }
+    const nodeFailure = derivedNodeCheck(point.root, field + '.root', state, 1, manifest)
+    if (nodeFailure) return nodeFailure
+  }
+  return undefined
+}
+function derivationRequiredActionMap(document) {
+  const actions = new Map()
+  const visit = value => {
+    if (!plain(value)) return
+    const node = value
+    if (node.type === 'region' && typeof node.id === 'string' && typeof node.requiredAction === 'string') actions.set(node.id, node.requiredAction)
+    if (Array.isArray(node.children)) for (const child of node.children) visit(child)
+  }
+  visit(document.root)
+  if (Array.isArray(document.breakpoints)) for (const point of document.breakpoints) if (plain(point)) visit(point.root)
+  return actions
+}
+// eslint-disable-next-line sonarjs/cognitive-complexity -- Base normalization keeps denial, missing and self-cycle reasons explicit.
+function normalizeDerivedBase(value, currentReference) {
+  if (typeof value === 'string') {
+    if (currentReference && value === currentReference) return derivationFailure('reference_cycle', 'layout.base')
+    const match = builtinReferencePattern.exec(value)
+    if (!match) {
+      if (value.startsWith('builtin/')) return derivationFailure('reference_missing', 'layout.base')
+      return derivationFailure(value.includes('/') ? 'reference_denied' : 'invalid_document', 'layout.base')
+    }
+    const surface = match[1]
+    const version = Number(match[2])
+    if (!validBuiltinSurface(surface) || !validBuiltinVersion(version)) return derivationFailure('reference_missing', 'layout.base')
+    return {ok: true, value: Object.freeze({kind: 'builtin', surface, version, reference: visualBuiltinLayoutReference(surface, version)})}
+  }
+  if (!plain(value)) return derivationFailure('invalid_document', 'layout.base')
+  for (const key of Object.keys(value)) if (!derivationBaseKeySet.has(key)) return derivationFailure('invalid_document', 'layout.base.' + key)
+  if (value.kind !== undefined && value.kind !== 'builtin') return derivationFailure('reference_denied', 'layout.base')
+  if (typeof value.reference === 'string' && currentReference && value.reference === currentReference) return derivationFailure('reference_cycle', 'layout.base')
+  if (value.surface === undefined && value.version === undefined) {
+    if (typeof value.reference !== 'string') return derivationFailure('invalid_document', 'layout.base')
+    return normalizeDerivedBase(value.reference, currentReference)
+  }
+  if (typeof value.surface !== 'string' || typeof value.version !== 'number') return derivationFailure('invalid_document', 'layout.base')
+  if (!validBuiltinSurface(value.surface) || !validBuiltinVersion(value.version)) return derivationFailure('reference_missing', 'layout.base')
+  const reference = visualBuiltinLayoutReference(value.surface, value.version)
+  if (value.reference !== undefined && value.reference !== reference) return derivationFailure('invalid_document', 'layout.base.reference')
+  if (currentReference && reference === currentReference) return derivationFailure('reference_cycle', 'layout.base')
+  return {ok: true, value: Object.freeze({kind: 'builtin', surface: value.surface, version: value.version, reference})}
+}
+function derivedRoots(document) {
+  const roots = [document.root]
+  if (Array.isArray(document.breakpoints)) {
+    for (const point of document.breakpoints) if (plain(point) && plain(point.root)) roots.push(point.root)
+  }
+  return roots
+}
+function findDerivedRegion(node, id, path) {
+  if (node.type === 'region' && node.id === id) return path
+  if (!Array.isArray(node.children)) return undefined
+  for (let index = 0; index < node.children.length; index++) {
+    const child = node.children[index]
+    if (!plain(child)) continue
+    const found = findDerivedRegion(child, id, [...path, index])
+    if (found) return found
+  }
+  return undefined
+}
+function findDerivedLocation(document, id) {
+  const roots = derivedRoots(document)
+  for (let rootIndex = 0; rootIndex < roots.length; rootIndex++) {
+    const path = findDerivedRegion(roots[rootIndex], id, [])
+    if (!path) continue
+    let node = roots[rootIndex]
+    for (const index of path) node = node.children[index]
+    return {location: {rootIndex, path}, node}
+  }
+  return undefined
+}
+function derivedRegionIds(node, result = new Set()) {
+  if (node.type === 'region' && typeof node.id === 'string') result.add(node.id)
+  if (Array.isArray(node.children)) for (const child of node.children) if (plain(child)) derivedRegionIds(child, result)
+  return result
+}
+function replaceDerivedNode(document, location, node) {
+  const roots = derivedRoots(document)
+  if (!location.path.length) {
+    if (location.rootIndex === 0) document.root = node
+    else document.breakpoints[location.rootIndex - 1].root = node
+    return
+  }
+  let parent = roots[location.rootIndex]
+  for (let index = 0; index < location.path.length - 1; index++) {
+    parent = parent.children[location.path[index]]
+  }
+  const children = parent.children
+  children[location.path[location.path.length - 1]] = node
+}
+function removeDerivedNode(document, location) {
+  if (!location.path.length) return false
+  const roots = derivedRoots(document)
+  let parent = roots[location.rootIndex]
+  for (let index = 0; index < location.path.length - 1; index++) {
+    parent = parent.children[location.path[index]]
+  }
+  const children = parent.children
+  children.splice(location.path[location.path.length - 1], 1)
+  return true
+}
+// eslint-disable-next-line sonarjs/cognitive-complexity -- Derived layout expansion validates raw input, adjustments and post-expansion limits in order.
+export function expandVisualLayoutDocument(document, options = {}) {
+  if (!plain(document)) return derivationFailure('invalid_document', 'layout')
+  let bytes
+  try {
+    bytes = new TextEncoder().encode(JSON.stringify(document)).length
+  } catch {
+    return derivationFailure('invalid_document', 'layout')
+  }
+  if (bytes > VISUAL.limits.documentBytes) return derivationFailure('unavailable', 'layout')
+  for (const key of Object.keys(document)) if (!derivationDocumentKeySet.has(key)) return derivationFailure('invalid_document', 'layout.' + key)
+  if (document.schema !== VISUAL.schema) return derivationFailure('invalid_document', 'layout.schema')
+  if (!validBuiltinSurface(document.surface)) return derivationFailure('invalid_document', 'layout.surface')
+  if (!Object.hasOwn(document, 'base')) return derivationFailure('invalid_document', 'layout.base')
+  if (options.manifest?.minAppVersion !== undefined && !visualVersionAtLeast(options.manifest.minAppVersion, VISUAL_LAYOUT_DERIVATION_MIN_APP)) return derivationFailure('invalid_document', 'minAppVersion')
+  const base = normalizeDerivedBase(document.base, options.reference)
+  if (!base.ok) return base
+  if (base.value.surface !== document.surface) return derivationFailure('surface_mismatch', 'layout.surface')
+  const record = getVisualBuiltinLayout(base.value.surface, base.value.version)
+  if (!record) return derivationFailure('reference_missing', 'layout.base')
+  let declaredPlatforms
+  if (options.manifestPlatforms !== undefined && !validDerivationPlatforms(options.manifestPlatforms)) return derivationFailure('invalid_document', 'layout.platforms')
+  if (document.platforms !== undefined) {
+    if (!validDerivationPlatforms(document.platforms, options.manifestPlatforms)) return derivationFailure('invalid_document', 'layout.platforms')
+    declaredPlatforms = document.platforms.filter(platform => record.platforms.includes(platform))
+  }
+  const effectivePlatforms = declaredPlatforms ?? (options.manifestPlatforms ? options.manifestPlatforms.filter(platform => record.platforms.includes(platform)) : [...record.platforms])
+  if (!effectivePlatforms.length) return derivationFailure('invalid_document', 'layout.platforms')
+  const capabilityReason = derivationCapabilityReason(document.capabilities, effectivePlatforms, ['visual.layout'])
+  if (capabilityReason) return derivationFailure(capabilityReason, 'layout.capabilities')
+  if (!Object.hasOwn(document, 'adjustments') || !Array.isArray(document.adjustments)) return derivationFailure('invalid_document', 'layout.adjustments')
+  if (document.adjustments.length > VISUAL.limits.layoutNodes) return derivationFailure('unavailable', 'layout.adjustments')
+  const baseRegions = new Map(record.regions.map(region => [region.id, region]))
+  const baseDocument = JSON.parse(JSON.stringify(record.document))
+  let adjustmentNodes = 0
+  const prepared = []
+  for (let index = 0; index < document.adjustments.length; index++) {
+    const field = 'layout.adjustments[' + index + ']'
+    const itemValue = document.adjustments[index]
+    if (!plain(itemValue)) return derivationFailure('invalid_document', field)
+    const item = itemValue
+    if (typeof item.op !== 'string' || !Object.hasOwn(layoutDerivation.adjustments, item.op)) return derivationFailure('invalid_document', field + '.op')
+    const schema = layoutDerivation.adjustments[item.op]
+    for (const key of schema.required) if (!Object.hasOwn(item, key)) return derivationFailure('invalid_document', field + '.' + key)
+    for (const key of Object.keys(item)) if (!schema.required.includes(key) && !schema.optional.includes(key)) return derivationFailure('invalid_document', field + '.' + key)
+    if (!validDerivationRegionId(item.region)) return derivationFailure('invalid_document', field + '.region')
+    const target = baseRegions.get(item.region)
+    if (!target) return derivationFailure('reference_denied', field + '.region')
+    if (item.op === 'replace') {
+      if (target.requiredAction && (!plain(item.node) || item.node.type !== 'region' || item.node.id !== item.region || item.node.requiredAction !== target.requiredAction || item.node.hidden === true)) return derivationFailure('host_protected', field + '.node')
+      const nodeState = {count: adjustmentNodes, ids: new Set(), regions: new Set()}
+      const nodeFailure = derivedNodeCheck(item.node, field + '.node', nodeState, 1, options.manifest)
+      if (nodeFailure) return nodeFailure
+      // M11 allowed `replace` sub-trees to add differently named legal regions; base-registered regions stay reserved even after hide/remove.
+      for (const regionId of derivedRegionIds(item.node)) if (regionId !== item.region && baseRegions.has(regionId)) return derivationFailure('reference_denied', field + '.node')
+      adjustmentNodes = nodeState.count
+      prepared.push({op: 'replace', region: item.region, node: JSON.parse(JSON.stringify(item.node))})
+      continue
+    }
+    if (item.op === 'hide' || item.op === 'remove') {
+      if (target.requiredAction) return derivationFailure('host_protected', field)
+      prepared.push({op: item.op, region: item.region})
+      continue
+    }
+    const before = item.before
+    const after = item.after
+    if ((before === undefined && after === undefined) || (before !== undefined && after !== undefined)) return derivationFailure('invalid_document', field + '.before')
+    const anchorField = field + (before !== undefined ? '.before' : '.after')
+    const anchor = before !== undefined ? before : after
+    if (!validDerivationRegionId(anchor)) return derivationFailure('invalid_document', anchorField)
+    if (anchor === item.region) return derivationFailure('reference_denied', anchorField)
+    if (!baseRegions.has(anchor)) return derivationFailure('reference_denied', anchorField)
+    const targetLocation = findDerivedLocation(baseDocument, item.region)
+    if (!targetLocation || derivedRegionIds(targetLocation.node).has(anchor)) return derivationFailure('reference_denied', anchorField)
+    prepared.push({op: 'move', region: item.region, ...(before !== undefined ? {before: anchor} : {after: anchor})})
+  }
+  const mutable = JSON.parse(JSON.stringify(baseDocument))
+  for (let index = 0; index < prepared.length; index++) {
+    const adjustment = prepared[index]
+    const field = 'layout.adjustments[' + index + ']'
+    const located = findDerivedLocation(mutable, adjustment.region)
+    if (!located) return derivationFailure('reference_denied', field)
+    if (adjustment.op === 'replace') {
+      replaceDerivedNode(mutable, located.location, JSON.parse(JSON.stringify(adjustment.node)))
+      continue
+    }
+    if (adjustment.op === 'hide') {
+      if (located.node.requiredAction) return derivationFailure('host_protected', field)
+      located.node.hidden = true
+      continue
+    }
+    if (adjustment.op === 'remove') {
+      if (!removeDerivedNode(mutable, located.location)) return derivationFailure('invalid_document', field)
+      continue
+    }
+    if (!located.location.path.length) return derivationFailure('invalid_document', field)
+    removeDerivedNode(mutable, located.location)
+    const anchorId = adjustment.before ?? adjustment.after
+    const anchor = findDerivedLocation(mutable, anchorId)
+    if (!anchor || !anchor.location.path.length) return derivationFailure('reference_denied', field)
+    const roots = derivedRoots(mutable)
+    let parent = roots[anchor.location.rootIndex]
+    for (let depth = 0; depth < anchor.location.path.length - 1; depth++) parent = parent.children[anchor.location.path[depth]]
+    const children = parent.children
+    const anchorIndex = anchor.location.path[anchor.location.path.length - 1]
+    children.splice(anchorIndex + (adjustment.after ? 1 : 0), 0, JSON.parse(JSON.stringify(located.node)))
+  }
+  const expandedRaw = {
+    schema: VISUAL.schema,
+    surface: document.surface,
+    root: mutable.root,
+    ...(mutable.breakpoints !== undefined ? {breakpoints: mutable.breakpoints} : {}),
+    platforms: effectivePlatforms,
+    ...(document.capabilities !== undefined ? {capabilities: [...document.capabilities]} : {})
+  }
+  const postFailure = derivedLayoutStructureCheck(expandedRaw, options.manifest)
+  if (postFailure) return postFailure
+  const baseActions = derivationRequiredActionMap(record.document)
+  const expandedActions = derivationRequiredActionMap(expandedRaw)
+  for (const [regionId, action] of baseActions) if (expandedActions.get(regionId) !== action) return derivationFailure('host_protected', 'layout.adjustments')
+  const postCapabilities = derivationCapabilityReason(document.capabilities, effectivePlatforms, ['visual.layout'])
+  if (postCapabilities) return derivationFailure(postCapabilities, 'layout.capabilities')
+  return {ok: true, document: expandedRaw, base: base.value, derived: true}
+}
+// eslint-disable-next-line sonarjs/cognitive-complexity -- Derived layout pre-validation adds one ordered branch before the existing closed document checks.
 export function validateVisualDocument(manifest, category, document) {
   if (!visualCategorySet.has(category)) visualInvalid('category')
   if (!plain(document)) visualInvalid(category)
@@ -2672,10 +3854,23 @@ export function validateVisualDocument(manifest, category, document) {
   }
   if (new TextEncoder().encode(serialized).length > VISUAL.limits.documentBytes) visualInvalid(category, 'Visual document exceeds its size limit')
   const raw = document
+  if (category === 'layouts' && isVisualDerivedLayoutDocument(raw)) {
+    if (manifest.minAppVersion !== undefined && !visualVersionAtLeast(manifest.minAppVersion, VISUAL_LAYOUT_DERIVATION_MIN_APP)) {
+      visualInvalid('minAppVersion', 'Derived visual layouts require app ' + VISUAL_LAYOUT_DERIVATION_MIN_APP)
+    }
+    const expanded = expandVisualLayoutDocument(document, {manifestPlatforms: manifest.platforms, manifest})
+    if (!expanded.ok) visualInvalid(expanded.field ?? category, 'Invalid derived visual layout: ' + expanded.reason)
+    validateVisualDocument(manifest, 'layouts', expanded.document)
+    return document
+  }
   const item = visualRecord(raw, category, visualDocumentFields[category])
   if (item.schema !== VISUAL.schema) visualInvalid(category + '.schema')
   const effectivePlatforms = visualPlatforms(manifest, item.platforms, category + '.platforms')
   if (!effectivePlatforms.length) visualInvalid(category + '.platforms')
+  if (category === 'layouts' && typeof item.surface === 'string' && layoutDerivation.strictSurfacePlatforms.includes(item.surface)) {
+    const record = getVisualBuiltinLayout(item.surface, 1)
+    if (record && !effectivePlatforms.every(platform => record.platforms.includes(platform))) visualInvalid(category + '.platforms')
+  }
   const declaredCapabilities = new Set()
   const declaresCapabilities = item.capabilities !== undefined
   if (declaresCapabilities) visualCapabilities(item.capabilities, category + '.capabilities', {platforms: effectivePlatforms, declared: declaredCapabilities})

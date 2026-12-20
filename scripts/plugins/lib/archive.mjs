@@ -3,7 +3,7 @@ import * as contract from './contract.mjs'
 import {RUNTIME_LIMITS} from './limits.mjs'
 import * as theme from './theme.mjs'
 
-const {VISUAL, isPackagePath, manifestResources, validateManifest, validateVisualDocument} = contract
+const {VISUAL, expandVisualLayoutDocument, isPackagePath, isVisualDerivedLayoutDocument, manifestResources, validateManifest, validateVisualDocument} = contract
 const {ICON_THEME_LIMIT, validateIconThemeDocument, THEME_ASSET_SLOTS, THEME_LIMITS, validateThemeDocument, validThemeAsset} = theme
 const VISUAL_CATEGORIES = ['layouts', 'widgets', 'effects', 'presets']
 
@@ -74,10 +74,13 @@ function validateVisualExpansion(manifest, visual) {
     expand(document.root, new Set([id]), 1, {count: 0}, {limit: 'Visual widget expansion exceeds its node limit'})
   }
   for (const [id, document] of visual.get('layouts') ?? new Map()) {
+    const expanded = isVisualDerivedLayoutDocument(document) ? expandVisualLayoutDocument(document, {manifestPlatforms: manifest.platforms, manifest}) : {ok: true, document}
+    if (!expanded.ok) throw new Error(`Invalid derived visual layout: ${id}: ${expanded.reason}`)
+    const layout = expanded.document
     const state = {count: 0}
     const context = {limit: 'Visual layout expansion exceeds its node limit'}
-    expand(document.root, new Set(), 1, state, context)
-    for (const point of document.breakpoints ?? []) expand(point.root, new Set(), 1, state, context)
+    expand(layout.root, new Set(), 1, state, context)
+    for (const point of layout.breakpoints ?? []) expand(point.root, new Set(), 1, state, context)
   }
 }
 

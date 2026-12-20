@@ -1,8 +1,26 @@
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 import {readFile} from 'node:fs/promises'
 import test from 'node:test'
 import {buildPluginArchive, readPluginArchive} from '../plugins/lib/archive.mjs'
-import {METHODS, PERMISSIONS, PROTOCOL_VERSIONS, STANDARD_UI_FEATURES, VISUAL, WINDOW_FEATURES, permissionsForCall, validateArgs, validateManifest, validateVisualDocument} from '../plugins/lib/contract.mjs'
+import {
+  METHODS,
+  PERMISSIONS,
+  PROTOCOL_VERSIONS,
+  STANDARD_UI_FEATURES,
+  VISUAL,
+  VISUAL_BUILTIN_LAYOUTS,
+  VISUAL_LAYOUT_DERIVATION_MIN_APP,
+  VISUAL_MIN_APP,
+  WINDOW_FEATURES,
+  isVisualHostControl,
+  permissionsForCall,
+  validateArgs,
+  validateManifest,
+  validateVisualDocument,
+  visualDocumentMinimumApp,
+  visualVersionAtLeast
+} from '../plugins/lib/contract.mjs'
 
 const fixture = JSON.parse(await readFile(new URL('./protocols.json', import.meta.url), 'utf8'))
 const {visual} = fixture
@@ -29,11 +47,50 @@ test('generated visual contract metadata is the shared sample and advertises no 
   assert.deepEqual(VISUAL.drawing, {backends: ['auto', 'canvas2d', 'pixi', 'three'], layerKinds: ['rect', 'ellipse', 'path', 'bars', 'particles'], limits: {layers: 32, instances: 256, bars: 64}})
   for (const name of ['audio.bands', 'audio.energy', 'audio.peak', 'render.waapi', 'render.canvas2d', 'render.webgl2']) assert.equal(VISUAL.capabilities[name].length, VISUAL.platforms.length, name)
   assert.equal(PROTOCOL_VERSIONS['visual-contributions'], undefined)
-  assert.deepEqual([...STANDARD_UI_FEATURES], ['standard-ui.layout', 'standard-ui.display', 'standard-ui.icons', 'standard-ui.input'])
+  assert.deepEqual([...STANDARD_UI_FEATURES], ['standard-ui.layout', 'standard-ui.display', 'standard-ui.icons', 'standard-ui.input', 'standard-ui.overlay'])
   for (const name of VISUAL.unsupportedCapabilities) assert.equal(Object.hasOwn(VISUAL.capabilities, name), false, name)
   assert.equal(VISUAL.capabilities['input.wheel'].includes('car'), false)
-  assert.deepEqual(Object.keys(visual.samples), ['river', 'luna', 'studio', 'wave'])
-  assert.equal(visual.cases.length, 96)
+  assert.deepEqual(Object.keys(visual.samples), ['river', 'luna', 'studio', 'wave', 'derived'])
+  assert.equal(visual.cases.length, 137)
+})
+
+test('vendored contracts record their source and share the R47 derived-layout rules', async () => {
+  const meta = JSON.parse(await readFile(new URL('../plugins/lib/contracts.meta.json', import.meta.url), 'utf8'))
+  assert.equal(meta.source, 'https://github.com/licpp/BiliMusic-Desktop')
+  assert.equal(meta.baseCommit, '8edb9bc00cc7a2bcf8feb2adb4ca4c3d3b073638')
+  assert.match(meta.sdkVersion, /^\d+\.\d+\.\d+$/)
+  assert.match(meta.generator, /plugins:contracts.*--market/)
+  assert.ok(meta.resync.includes('m12-parity.json'))
+  assert.deepEqual(
+    meta.files.map(item => item.vendored),
+    ['scripts/plugins/lib/contract.mjs', 'scripts/tests/protocols.json', 'scripts/tests/m12-parity.json']
+  )
+  const expectedSourceSha256 = {
+    'scripts/plugins/lib/contract.mjs': 'e1528dad75b12b2aee1a056230e89c37dfb315ea56abafb68ac00b8ad8d73088',
+    'scripts/tests/protocols.json': '42fb6dc21db10da1f9cbb258a27b61958b16ca4c9fe5ff11d14dad3fffaa323a',
+    'scripts/tests/m12-parity.json': '93e82de67b2a377998495dfe71bb33ae7e22408f6b2eea2b3e3fe5273c5668bd'
+  }
+  for (const item of meta.files) {
+    assert.equal(item.sourceSha256, expectedSourceSha256[item.vendored], item.vendored)
+    assert.match(item.sha256, /^[0-9a-f]{64}$/, item.vendored)
+    const bytes = await readFile(new URL('../../' + item.vendored, import.meta.url))
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), item.sha256, `resync ${item.vendored} and contracts.meta.json together`)
+  }
+  assert.equal(VISUAL_MIN_APP, '0.6.0')
+  assert.equal(VISUAL_LAYOUT_DERIVATION_MIN_APP, '0.6.3')
+  assert.equal(VISUAL.minimumApp, '0.6.0')
+  assert.equal(VISUAL.layoutDerivation.minimumApp, '0.6.3')
+  assert.equal(visualVersionAtLeast('0.6.3', '0.6.3'), true)
+  assert.equal(visualVersionAtLeast('0.6.2', '0.6.3'), false)
+  assert.equal(visualVersionAtLeast('0.6.3.0', '0.6.3'), false)
+  assert.equal(visualDocumentMinimumApp('layouts', {base: 'builtin/player@1', adjustments: []}), '0.6.3')
+  assert.equal(visualDocumentMinimumApp('layouts', {root: {type: 'space'}, surface: 'player'}), '0.6.0')
+  assert.equal(visualDocumentMinimumApp('effects', {base: 'builtin/player@1'}), '0.6.0')
+  assert.equal(VISUAL_BUILTIN_LAYOUTS.length, 10)
+  assert.ok(VISUAL_BUILTIN_LAYOUTS.some(record => record.reference === 'builtin/player@1'))
+  assert.equal(isVisualHostControl('playPause'), true)
+  assert.equal(isVisualHostControl('privateAction'), false)
+  assert.ok(VISUAL.hostControls.includes('playPause'))
 })
 
 test('generated drawing and desktop window protocols stay wired into SDK validation', () => {
@@ -103,10 +160,16 @@ test('shared visual positive and negative cases agree across contract and archiv
     }
   }
   assert.equal(roles, Object.keys(VISUAL.roles).length)
+  const replaceCases = new Map(visual.cases.map(item => [item.id, item.error]))
+  assert.equal(replaceCases.has('layout-derived-replace-added-regions'), true)
+  assert.equal(replaceCases.get('layout-derived-replace-added-regions'), null)
+  for (const id of ['layout-derived-replace-region-id', 'layout-derived-replace-nested-region', 'layout-derived-replace-hidden-base-region']) {
+    assert.equal(replaceCases.get(id), 'invalid_argument', id)
+  }
 })
 
 test('visual samples are data-only packages with the optional four contribution arrays', () => {
-  for (const name of ['river', 'luna', 'studio', 'wave']) {
+  for (const name of ['river', 'luna', 'studio', 'wave', 'derived']) {
     const manifest = visual.samples[name].manifest
     assert.equal(manifest.entry, null)
     assert.equal(manifest.hostApiVersion, 2)

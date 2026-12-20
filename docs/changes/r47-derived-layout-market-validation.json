@@ -1,0 +1,6 @@
+{
+  "kind": "internal",
+  "summary": "插件市场同步 R47 派生内置布局校验、共用兼容样本与离线再同步审计。",
+  "platforms": ["all"],
+  "detail": "依主仓生成器离线同步视觉契约与同一份 protocols.json，并原样复制 tests/fixtures/m12-parity.json 到 scripts/tests/m12-parity.json；contracts.meta.json 记录基线 8edb9bc00cc7a2bcf8feb2adb4ca4c3d3b073638 完整 SHA、源 SDK/协议/样本摘要和副本实测摘要。真实归档校验覆盖派生布局最低 0.6.3、旧完整布局/组件/动效/预设保持 0.6.0、公开引用与区域/宿主控件/预设目标/受保护动作约束及归档完整性和展开上限；派生布局 replace 子树允许保留目标区域、替换为组件或新增不同名合法区域，但禁止占用基底其他已登记区域 ID（含此前已被 hide/remove 的区域）；目录保留旧版并按应用版本、平台和必需能力选择兼容包。未修改插件索引、未发布，主仓 0.6.3 正式版本发布前不实际接收新格式投稿。"
+}

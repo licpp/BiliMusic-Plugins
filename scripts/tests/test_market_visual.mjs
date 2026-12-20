@@ -6,11 +6,12 @@ import {join} from 'node:path'
 import {test} from 'node:test'
 import {buildPluginArchive} from '../plugins/lib/archive.mjs'
 import {validateVisualDocument} from '../plugins/lib/contract.mjs'
-import {buildDesktopV4, createDesktopTrust, pluginReleases, releaseIncompatibility, selectCompatibleRelease, verifyDesktopV4Snapshot, verifyExecutableManifest} from '../plugins/catalog.mjs'
+import {buildDesktopV4, compareVersions, createDesktopTrust, pluginReleases, releaseIncompatibility, selectCompatibleRelease, verifyDesktopV4Snapshot, verifyExecutableManifest} from '../plugins/catalog.mjs'
 import {permissionDiff, scanArchive, scanSubmission, submissionReport} from '../plugins/scan-submission.mjs'
 import {validatePluginEntry} from '../plugins/schema.mjs'
 
 const fixture = JSON.parse(await readFile(new URL('./protocols.json', import.meta.url), 'utf8'))
+const parity = JSON.parse(await readFile(new URL('./m12-parity.json', import.meta.url), 'utf8'))
 const json = value => JSON.stringify(value, null, 2)
 const allPlatforms = ['macos', 'windows', 'linux', 'ios', 'android', 'car', 'harmony']
 const author = {id: 'community', name: 'Community maintainer', description: 'Community plugins'}
@@ -73,6 +74,33 @@ function rawZip(files) {
   end.writeUInt32LE(centralBytes.length, 12)
   end.writeUInt32LE(offset, 16)
   return Buffer.concat([...data, centralBytes, end])
+}
+
+function parityArchive(item) {
+  const drop = new Set(item.archive?.drop ?? [])
+  const entries = {}
+  if (!drop.has('manifest.json')) entries['manifest.json'] = item.manifest
+  for (const [path, content] of Object.entries(item.files)) if (!drop.has(path)) entries[path] = content
+  const bytes = rawZip(entries)
+  if (item.archive?.tamperByte) bytes[bytes.length - 1] ^= 0xff
+  return bytes
+}
+
+function parityRelease(item, bytes) {
+  const source = item.manifest
+  return {
+    format: source.format,
+    hostApiVersion: source.hostApiVersion,
+    version: source.version,
+    minAppVersion: source.minAppVersion,
+    platforms: source.platforms,
+    permissions: source.permissions,
+    ...(source.dependencies !== undefined ? {dependencies: source.dependencies} : {}),
+    ...(source.minWebView !== undefined ? {minWebView: source.minWebView} : {}),
+    changelog: ['R47 parity'],
+    sha256: createHash('sha256').update(bytes).digest('hex'),
+    size: bytes.length
+  }
 }
 
 function visualRelease(sampleName, {version = '1.0.0', hosted = true, manifest = {}, documents = {}, files = {}, code, release = {}} = {}) {
@@ -143,6 +171,95 @@ test('shared visual packages pass submission scanning and remain manual review',
   assert.match(report, /🟡 L1/)
   assert.match(report, /视觉贡献需要维护者审核/)
   assert.match(report, /声明权限 · 无/)
+})
+
+test('shared R47 parity archives match market executable archive validation', async () => {
+  assert.equal(parity.schemaVersion, 1)
+  assert.ok(parity.cases.length >= 70)
+  const replaceExpectations = {
+    'derived-valid-replace-added-regions': true,
+    'derived-rejected-replace-foreign-region': false,
+    'derived-rejected-replace-nested-foreign-region': false,
+    'derived-rejected-replace-hidden-base-region': false
+  }
+  for (const [id, accepted] of Object.entries(replaceExpectations)) {
+    assert.equal(parity.cases.find(item => item.id === id)?.expected.accepted, accepted, id)
+  }
+  const ids = new Set()
+  for (const item of parity.cases) {
+    assert.equal(ids.has(item.id), false, item.id)
+    ids.add(item.id)
+    const bytes = parityArchive(item)
+    const release = parityRelease(item, bytes)
+    if (item.expected.accepted) {
+      const archive = await verifyExecutableManifest(bytes, {id: item.manifest.id}, release)
+      assert.equal(archive.manifest.id, item.manifest.id, item.id)
+      for (const path of Object.keys(item.files)) assert.equal(archive.files.has(path), true, `${item.id}: missing ${path}`)
+    } else {
+      await assert.rejects(() => verifyExecutableManifest(bytes, {id: item.manifest.id}, release), undefined, item.id)
+    }
+  }
+})
+
+test('shared R47 release samples match market package selection and keep legacy packages', () => {
+  assert.ok(parity.releaseCases.length >= 8)
+  for (const item of parity.releaseCases) {
+    const entry = parity.plugins[item.plugin]
+    assert.ok(entry, item.id)
+    const {catalog, ...snapshot} = item.snapshot
+    const options = {...snapshot, revoked: catalog.revoked}
+    const selected = pluginReleases(entry, options)
+    assert.deepEqual(
+      {latest: selected.latest?.version ?? null, installable: selected.installable?.version ?? null, incompatible: selected.incompatible ?? null},
+      item.expected,
+      item.id
+    )
+    assert.equal(selectCompatibleRelease(entry, options)?.version ?? null, item.expected.installable, item.id)
+    const compatible = entry.releases
+      .filter(release => !catalog.revoked.some(revoked => revoked.id === entry.id && revoked.version === release.version))
+      .filter(release => !releaseIncompatibility(release, options))
+      .map(release => release.version)
+      .sort(compareVersions)
+    assert.deepEqual(compatible, item.compatibleVersions, item.id)
+  }
+})
+
+test('derived built-in layout submissions require 0.6.3 while legacy visual releases stay compatible', async t => {
+  const accepted = visualRelease('derived', {version: '2.0.0', manifest: {id: plugin.id, minAppVersion: '0.6.3'}})
+  const data = await submissionFixture(t)
+  await data.setPlugin([accepted.metadata])
+  const result = await data.scan(accepted)
+  assert.deepEqual(result.failures, [])
+  assert.deepEqual(result.warnings, [])
+  assert.equal(result.risk_level, 'L1')
+  assert.ok(result.reasons.includes('视觉贡献需要维护者审核'))
+
+  const lowFiles = Object.fromEntries(Object.entries(accepted.files).filter(([path]) => path !== 'manifest.json'))
+  const lowBytes = rawZip({'manifest.json': {...accepted.manifest, version: '2.0.1', minAppVersion: '0.6.2'}, ...lowFiles})
+  const rejected = {
+    bytes: lowBytes,
+    metadata: {
+      ...accepted.metadata,
+      version: '2.0.1',
+      minAppVersion: '0.6.2',
+      releaseUrl: releaseUrl('2.0.1'),
+      sha256: createHash('sha256').update(lowBytes).digest('hex'),
+      size: lowBytes.length,
+      changelog: ['Derived layout below 0.6.3']
+    }
+  }
+  const low = await submissionFixture(t)
+  await low.setPlugin([rejected.metadata])
+  const failed = await low.scan(rejected)
+  assert.match(failed.failures.join(), /Invalid Release archive or manifest/)
+  assert.equal(failed.auto_merge_eligible, false)
+
+  const legacy = visualRelease('river', {version: '1.0.0', manifest: {id: plugin.id, minAppVersion: '0.6.0'}})
+  const old = await submissionFixture(t)
+  await old.setPlugin([legacy.metadata])
+  const routine = await old.scan(legacy)
+  assert.deepEqual(routine.failures, [])
+  assert.equal(routine.risk_level, 'L1')
 })
 
 test('drawing and audio visual packages pass submission scanning with manual review', async t => {
@@ -488,4 +605,29 @@ test('actual V4 catalog selects old releases by app version, platform and requir
   assert.equal(selectCompatibleRelease(harmonyNotify, {appVersion: '0.6.2', platform: 'macos'}).version, '2.0.0')
   assert.equal(selectCompatibleRelease(harmonyNotify, {appVersion: '0.6.2', platform: 'harmony'}).version, '1.0.0')
   assert.equal(selectCompatibleRelease(harmonyNotify, {appVersion: '0.6.1', platform: 'macos'}).version, '1.0.0')
+})
+
+test('actual V4 catalog keeps legacy visual packages selectable before derived layout support', async t => {
+  const packages = [
+    {
+      id: 'community.derived',
+      releases: [
+        visualReleaseFor('community.derived', 'derived', '2.0.0', {minAppVersion: '0.6.3'}),
+        visualReleaseFor('community.derived', 'river', '1.0.0', {minAppVersion: '0.6.0'})
+      ]
+    }
+  ]
+  const workspace = await catalogFixture(t, packages)
+  const output = join(workspace.root, 'v4')
+  await buildDesktopV4({...workspace.config, output})
+  const verified = await verifyDesktopV4Snapshot({directory: output, recoveryPublicKey: workspace.config.recoveryPublicKey})
+  const entry = verified.catalog.plugins.find(item => item.id === 'community.derived')
+  assert.deepEqual(
+    entry.releases.map(release => release.version),
+    ['2.0.0', '1.0.0']
+  )
+  assert.equal(selectCompatibleRelease(entry, {appVersion: '0.6.2', platform: 'macos'}).version, '1.0.0')
+  assert.equal(selectCompatibleRelease(entry, {appVersion: '0.6.3', platform: 'macos'}).version, '2.0.0')
+  assert.equal(pluginReleases(entry, {appVersion: '0.6.2', platform: 'macos'}).latest.version, '2.0.0')
+  assert.equal(releaseIncompatibility(entry.releases[0], {appVersion: '0.6.2', platform: 'macos'}), 'appVersion')
 })
