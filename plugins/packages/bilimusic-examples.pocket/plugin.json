@@ -14,6 +14,28 @@
   "supportUrl": "https://github.com/licpp/BiliMusic-Desktop/issues",
   "releases": [
     {
+      "version": "1.0.3",
+      "hostApiVersion": 2,
+      "format": "bmplugin/1",
+      "permissions": [
+        {
+          "name": "player.control"
+        }
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "harmony"
+      ],
+      "minAppVersion": "0.6.3",
+      "changelog": [
+        "封面和歌名上下排列，优化银色机身、屏幕边缘与转盘阴影。"
+      ],
+      "releaseUrl": "https://github.com/licpp/BiliMusic-Desktop/releases/download/plugin-bilimusic-examples.pocket-v1.0.3/bilimusic-examples.pocket-1.0.3.bmplugin",
+      "sha256": "132f6865716d63aad62d93f82f129f742d0ca9f57a91949d40c26bfc8c2a492b",
+      "size": 36904
+    },
+    {
       "version": "1.0.2",
       "hostApiVersion": 2,
       "format": "bmplugin/1",
@@ -81,7 +103,7 @@
     }
   ],
   "screenshots": [
-    "assets/bilimusic-examples.pocket/phone.png",
+    "assets/bilimusic-examples.pocket/phone-stacked.png",
     "assets/bilimusic-examples.pocket/queue.png",
     "assets/bilimusic-examples.pocket/lyrics.png"
   ]

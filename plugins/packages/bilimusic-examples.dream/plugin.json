@@ -16,6 +16,32 @@
     {
       "format": "bmplugin/1",
       "hostApiVersion": 2,
+      "version": "1.0.3",
+      "minAppVersion": "0.6.3",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "permissions": [
+        {
+          "name": "player.control"
+        }
+      ],
+      "sha256": "50feb9bd858cabfb18d0e76f26f3941e53db05673fccf588c532adc30c362a55",
+      "size": 19986,
+      "releaseUrl": "https://github.com/licpp/BiliMusic-Desktop/releases/download/plugin-bilimusic-examples.dream-v1.0.3/bilimusic-examples.dream-1.0.3.bmplugin",
+      "changelog": [
+        "播放键组居中，左右分别显示播放模式和播放队列。"
+      ]
+    },
+    {
+      "format": "bmplugin/1",
+      "hostApiVersion": 2,
       "version": "1.0.2",
       "minAppVersion": "0.6.3",
       "platforms": [
