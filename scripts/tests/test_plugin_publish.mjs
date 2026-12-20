@@ -263,3 +263,26 @@ test('an exhausted activation budget discards staging without touching the point
   assert.ok(data.actions.includes('discard'))
   assert.ok(!data.actions.includes('activate'))
 })
+
+test('publication dates follow versions, survive rebuilds and stay outside signed releases', async t => {
+  const data = await fixture(t)
+  const indexFile = join(data.previous, 'index-v4.json')
+  const index = JSON.parse(await readFile(indexFile))
+  const old = index.plugins[0].releases[0]
+  assert.equal(old.publishedAt, index.issuedAt)
+  old.publishedAt -= 3600
+  await writeFile(indexFile, JSON.stringify(index))
+  const folder = join(data.source, 'packages', data.id)
+  const file = join(folder, 'plugin.json')
+  const metadata = JSON.parse(await readFile(file))
+  const version = '1.0.1'
+  const {changelog, ...manifest} = metadata.releases[0]
+  metadata.releases.unshift({...manifest, version, changelog})
+  await writeFile(file, JSON.stringify(metadata))
+  await writeFile(join(folder, version + '.bmplugin'), buildPluginArchive(new Map([['manifest.json', Buffer.from(JSON.stringify({...manifest, version, id: data.id, entry: null}))]])))
+  const {trust, privateKey, recoveryPublicKey} = data.remote
+  const catalog = await buildDesktopV4({source: data.source, previous: data.previous, output: data.output, trust, privateKey, recoveryPublicKey, revision: 2, expiresAt: index.expiresAt + 10})
+  const next = JSON.parse(await readFile(join(data.output, 'index-v4.json')))
+  assert.deepEqual(next.plugins[0].releases.map(r => r.publishedAt), [next.issuedAt, old.publishedAt])
+  assert.ok(catalog.plugins[0].releases.every(r => !Object.hasOwn(r, 'publishedAt')))
+})
