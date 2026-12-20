@@ -47,7 +47,7 @@ test('generated visual contract metadata is the shared sample and advertises no 
   assert.deepEqual(VISUAL.drawing, {backends: ['auto', 'canvas2d', 'pixi', 'three'], layerKinds: ['rect', 'ellipse', 'path', 'bars', 'particles'], limits: {layers: 32, instances: 256, bars: 64}})
   for (const name of ['audio.bands', 'audio.energy', 'audio.peak', 'render.waapi', 'render.canvas2d', 'render.webgl2']) assert.equal(VISUAL.capabilities[name].length, VISUAL.platforms.length, name)
   assert.equal(PROTOCOL_VERSIONS['visual-contributions'], undefined)
-  assert.deepEqual([...STANDARD_UI_FEATURES], ['standard-ui.layout', 'standard-ui.display', 'standard-ui.icons', 'standard-ui.input', 'standard-ui.overlay'])
+  assert.deepEqual([...STANDARD_UI_FEATURES], ['standard-ui.layout', 'standard-ui.display', 'standard-ui.icons', 'standard-ui.input', 'standard-ui.overlay', 'standard-ui.controls', 'standard-ui.menu'])
   for (const name of VISUAL.unsupportedCapabilities) assert.equal(Object.hasOwn(VISUAL.capabilities, name), false, name)
   assert.equal(VISUAL.capabilities['input.wheel'].includes('car'), false)
   assert.deepEqual(Object.keys(visual.samples), ['river', 'luna', 'studio', 'wave', 'derived'])
@@ -57,7 +57,7 @@ test('generated visual contract metadata is the shared sample and advertises no 
 test('vendored contracts record their source and share the R47 derived-layout rules', async () => {
   const meta = JSON.parse(await readFile(new URL('../plugins/lib/contracts.meta.json', import.meta.url), 'utf8'))
   assert.equal(meta.source, 'https://github.com/licpp/BiliMusic-Desktop')
-  assert.equal(meta.baseCommit, '8edb9bc00cc7a2bcf8feb2adb4ca4c3d3b073638')
+  assert.equal(meta.baseCommit, 'af50352b581d0a76acc19e14a7bd8d4827b84a85')
   assert.match(meta.sdkVersion, /^\d+\.\d+\.\d+$/)
   assert.match(meta.generator, /plugins:contracts.*--market/)
   assert.ok(meta.resync.includes('m12-parity.json'))
@@ -66,8 +66,8 @@ test('vendored contracts record their source and share the R47 derived-layout ru
     ['scripts/plugins/lib/contract.mjs', 'scripts/tests/protocols.json', 'scripts/tests/m12-parity.json']
   )
   const expectedSourceSha256 = {
-    'scripts/plugins/lib/contract.mjs': 'e1528dad75b12b2aee1a056230e89c37dfb315ea56abafb68ac00b8ad8d73088',
-    'scripts/tests/protocols.json': '42fb6dc21db10da1f9cbb258a27b61958b16ca4c9fe5ff11d14dad3fffaa323a',
+    'scripts/plugins/lib/contract.mjs': '9ddfd98c6e2862537252afdb4dee61d0f77add5f47d22fd45bad505fb07b8f8c',
+    'scripts/tests/protocols.json': '90eef652eea532938c983e34d631ace5f6cfcefc418d1715784fef2f8fb97d66',
     'scripts/tests/m12-parity.json': '93e82de67b2a377998495dfe71bb33ae7e22408f6b2eea2b3e3fe5273c5668bd'
   }
   for (const item of meta.files) {

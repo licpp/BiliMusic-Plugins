@@ -124,6 +124,8 @@ const statisticsInput = object(
   {cursor: text(64)}
 )
 const localId = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(value)
+// Component event names include camelCase tokens such as selectVideo and doublePress.
+const eventId = value => typeof value === 'string' && /^[a-z][a-zA-Z0-9_-]{0,63}$/.test(value)
 const boundName = value => typeof value === 'string' && /^[a-z][a-z0-9._-]{0,127}$/.test(value)
 const labelCharacters = /^[a-z0-9-]+$/
 const lowerAlphaCharacter = /^[a-z]$/
@@ -334,7 +336,7 @@ const checkViewDeclaration = any(
       skeleton: one('list', 'detail', 'grid'),
       icon: legacyIcon,
       fallback: localId,
-      components: array(one('Stack', 'Grid', 'Text', 'Button', 'Input', 'Tabs', 'Skeleton', 'Artwork', 'TrackRow', 'TrackList', 'VideoPicker', 'Menu', 'Status', 'Divider', 'Surface', 'Notice', 'Badge', 'Icon', 'Dialog', 'DialogFooter'), 20, 1)
+      components: array(one('Stack', 'Grid', 'Text', 'Button', 'Input', 'Tabs', 'Skeleton', 'Artwork', 'TrackRow', 'TrackList', 'VideoPicker', 'Menu', 'Status', 'Divider', 'Surface', 'Notice', 'Badge', 'Icon', 'IconButton', 'Pressable', 'Dialog', 'DialogFooter'), 22, 1)
     }
   )
 )
@@ -384,7 +386,7 @@ const checkTextProps = object(
     accessibleLabel: text(512, 1)
   }
 )
-const checkButtonProps = object({label: text(512, 1)}, {icon: legacyIcon, disabled: bool, tone: one('primary', 'secondary', 'accent', 'danger')})
+const checkButtonProps = object({label: text(512, 1)}, {icon: legacyIcon, disabled: bool, tone: one('primary', 'secondary', 'accent', 'danger'), variant: one('default', 'primary', 'secondary', 'ghost', 'danger'), size: one('compact', 'default'), full: bool, busy: bool, accessibleLabel: text(512, 1)})
 const checkInputProps = inputLength(
   object(
     {label: text(512, 1), value: text(4096, 0)},
@@ -412,13 +414,18 @@ const checkArtworkProps = object({artwork: handle, label: text(512, 1)}, {shape:
 const checkTrackRowProps = object({snapshot: handle, sourceEntryId: handle}, {rank: integer(0, 9007199254740991)})
 const checkTrackListProps = object({snapshot: handle}, {ranked: bool})
 const checkVideoPickerProps = object({snapshot: handle, sourceEntryId: handle})
-const checkMenuProps = object({label: text(512, 1), items: array(object({id: localId, label: text(512, 1)}, {icon: legacyIcon, disabled: bool}), 32, 1)})
+const checkMenuProps = object(
+  {label: text(512, 1), items: array(object({id: localId, label: text(512, 1)}, {icon: legacyIcon, disabled: bool, description: text(512, 1), tone: one('default', 'danger'), checked: bool}), 32, 1)},
+  {title: text(512, 1), description: text(512, 1), trigger: object({}, {icon: checkIconReference, label: text(512, 1), iconOnly: bool})}
+)
 const checkStatusProps = object({state: one('loading', 'empty', 'error', 'stale', 'ready')}, {message: text(512, 1)})
 const checkDividerProps = object({}, {orientation: one('horizontal', 'vertical')})
 const checkSurfaceProps = object({}, {variant: one('plain', 'card', 'group', 'featured', 'inset', 'accent'), padding: one('none', 'small', 'medium', 'large')})
 const checkNoticeProps = object({tone: one('info', 'success', 'warning', 'error')}, {title: text(512, 1), message: text(512, 1), icon: checkIconReference})
 const checkBadgeProps = object({label: text(512, 1)}, {tone: one('neutral', 'accent', 'success', 'warning', 'danger', 'info'), icon: checkIconReference, variant: one('soft', 'outline', 'solid')})
 const checkIconProps = object({icon: checkIconReference}, {label: text(160, 1), size: one('small', 'medium', 'large'), tone: one('primary', 'secondary', 'accent', 'danger')})
+const checkIconButtonProps = object({icon: checkIconReference, label: text(512, 1)}, {tone: one('default', 'ghost', 'danger'), disabled: bool, busy: bool, size: one('compact', 'default')})
+const checkPressableProps = object({label: text(512, 1)}, {disabled: bool, current: bool})
 const checkDialogProps = object({title: text(512, 1)}, {description: text(512, 1), presentation: one('auto', 'dialog', 'sheet'), dismissible: bool, scroll: one('body', 'panel')})
 const checkDialogFooterProps = object({})
 const checkStandardNode = any(
@@ -440,6 +447,8 @@ const checkStandardNode = any(
   object({component: one('Notice'), props: checkNoticeProps}),
   object({component: one('Badge'), props: checkBadgeProps}),
   object({component: one('Icon'), props: checkIconProps}),
+  object({component: one('IconButton'), props: checkIconButtonProps}),
+  object({component: one('Pressable'), props: checkPressableProps}),
   object({component: one('Dialog'), props: checkDialogProps}),
   object({component: one('DialogFooter'), props: checkDialogFooterProps})
 )
@@ -450,8 +459,8 @@ const checkStandardChange = any(
   object({kind: one('remove'), node: integer(1, 2147483647)}),
   object({kind: one('text'), node: integer(1, 2147483647), value: text(4096, 0)}),
   object({kind: one('update'), node: integer(1, 2147483647), value: checkStandardNode}),
-  object({kind: one('listen'), node: integer(1, 2147483647), event: localId, action: handle}),
-  object({kind: one('unlisten'), node: integer(1, 2147483647), event: localId})
+  object({kind: one('listen'), node: integer(1, 2147483647), event: eventId, action: handle}),
+  object({kind: one('unlisten'), node: integer(1, 2147483647), event: eventId})
 )
 const checkStandardBatch = object({page: handle, sequence: integer(0, 9007199254740991), revision: handle, baseRevision: handle, changes: array(checkStandardChange, 4096, 1)})
 const checkStandardReply = any(object({kind: one('ack'), page: handle, sequence: integer(0, 9007199254740991), revision: handle}), object({kind: one('resync'), page: handle, sequence: integer(0, 9007199254740991), revision: handle}))
@@ -511,6 +520,8 @@ const protocolChecks = {
   NoticeProps: checkNoticeProps,
   BadgeProps: checkBadgeProps,
   IconProps: checkIconProps,
+  IconButtonProps: checkIconButtonProps,
+  PressableProps: checkPressableProps,
   DialogProps: checkDialogProps,
   DialogFooterProps: checkDialogFooterProps,
   StandardNode: checkStandardNode,
@@ -528,7 +539,7 @@ export const VISUAL_MIN_APP = '0.6.0'
 export const VISUAL_LAYOUT_DERIVATION_MIN_APP = '0.6.3'
 export const PROTOCOL_VERSIONS = Object.freeze({'bilimusic.content.browse': 1, 'bilimusic.content.resolve': 1, 'standard-ui': 2, 'standard-navigation': 1, 'player.queue-entries': 1})
 export const PROTOCOL_LIMITS = Object.freeze({'pageEntries': 200, 'batchBytes': 65536, 'unacknowledged': 4, 'nodes': 4096, 'depth': 32, 'icons': 64, 'navigationDepth': 8, 'navigationBytes': 131072})
-export const STANDARD_UI_FEATURES = Object.freeze(['standard-ui.layout', 'standard-ui.display', 'standard-ui.icons', 'standard-ui.input', 'standard-ui.overlay'])
+export const STANDARD_UI_FEATURES = Object.freeze(['standard-ui.layout', 'standard-ui.display', 'standard-ui.icons', 'standard-ui.input', 'standard-ui.overlay', 'standard-ui.controls', 'standard-ui.menu'])
 export const ICON_THEME_SLOTS = Object.freeze([
   'activity',
   'album',
@@ -847,6 +858,8 @@ export const STANDARD_COMPONENTS = Object.freeze({
   'Notice': {'events': [], 'children': true},
   'Badge': {'events': [], 'children': false},
   'Icon': {'events': [], 'children': false},
+  'IconButton': {'events': ['press'], 'children': false},
+  'Pressable': {'events': ['press', 'doublePress'], 'children': true},
   'Dialog': {'events': ['dismiss'], 'children': true},
   'DialogFooter': {'events': [], 'children': true}
 })
@@ -2087,7 +2100,7 @@ export const PERMISSIONS = Object.freeze(
         .filter(Boolean),
       ...Object.values(PARAMETER_LEVEL_PERMISSIONS).flatMap(rules => rules.map(rule => rule.permission)),
       // The host owns the MCP listener, so plugins declare `mcp.serve` without
-      // calling a method of their own. The service lands with MCP-04.
+      // calling a method of their own.
       'mcp.serve'
     ])
   ].sort()

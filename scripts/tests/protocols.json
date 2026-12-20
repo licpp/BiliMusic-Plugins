@@ -118,6 +118,19 @@
       "events": [],
       "children": false
     },
+    "IconButton": {
+      "events": [
+        "press"
+      ],
+      "children": false
+    },
+    "Pressable": {
+      "events": [
+        "press",
+        "doublePress"
+      ],
+      "children": true
+    },
     "Dialog": {
       "events": [
         "dismiss"
@@ -134,7 +147,9 @@
     "standard-ui.display",
     "standard-ui.icons",
     "standard-ui.input",
-    "standard-ui.overlay"
+    "standard-ui.overlay",
+    "standard-ui.controls",
+    "standard-ui.menu"
   ],
   "examples": {
     "BrowseRequest": {
@@ -25443,7 +25458,7 @@
     {"id":"missing-icon","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.6.0","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open","scope":{"renderers":["standard"]}},{"name":"views.contribute"}],"contributes":{"views":[{"id":"songs","title":"Songs","presentation":"page","renderer":"standard","registration":"home","uiEntry":"code/ui.js","components":["TrackList","Button"],"skeleton":"list"}],"slots":[{"id":"chart","title":"Charts","placement":"explore.cards","template":"card","icon":{"kind":"plugin","id":"chart"}}]}},"error":"invalid_argument"},
     {"id":"foreign-icon","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.6.0","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open","scope":{"renderers":["standard"]}},{"name":"views.contribute"}],"contributes":{"views":[{"id":"songs","title":"Songs","presentation":"page","renderer":"standard","registration":"home","uiEntry":"code/ui.js","components":["TrackList","Button"],"skeleton":"list"}],"icons":[{"id":"chart","entry":"icons/list.json","name":"bars"}],"slots":[{"id":"chart","title":"Charts","placement":"explore.cards","template":"card","icon":{"kind":"plugin","id":"chart","plugin":"other.plugin"}}]}},"error":"invalid_argument"},
     {"id":"duplicate-icon","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.6.0","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open","scope":{"renderers":["standard"]}},{"name":"views.contribute"}],"contributes":{"views":[{"id":"songs","title":"Songs","presentation":"page","renderer":"standard","registration":"home","uiEntry":"code/ui.js","components":["TrackList","Button"],"skeleton":"list"}],"icons":[{"id":"chart","entry":"icons/list.json","name":"bars"},{"id":"chart","entry":"icons/list.json","name":"bars"}]}},"error":"invalid_argument"},
-    {"id":"oversized-components","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.6.0","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open","scope":{"renderers":["standard"]}},{"name":"views.contribute"}],"contributes":{"views":[{"id":"songs","title":"Songs","presentation":"page","renderer":"standard","registration":"home","uiEntry":"code/ui.js","components":["Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid"],"skeleton":"list"}]}},"error":"invalid_argument"},
+    {"id":"oversized-components","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.6.0","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open","scope":{"renderers":["standard"]}},{"name":"views.contribute"}],"contributes":{"views":[{"id":"songs","title":"Songs","presentation":"page","renderer":"standard","registration":"home","uiEntry":"code/ui.js","components":["Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid"],"skeleton":"list"}]}},"error":"invalid_argument"},
     {"id":"missing-ui-entry","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.6.0","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open","scope":{"renderers":["standard"]}},{"name":"views.contribute"}],"contributes":{"views":[{"id":"songs","title":"Songs","presentation":"page","renderer":"standard","registration":"home","uiEntry":"code/missing.js","components":["TrackList","Button"],"skeleton":"list"}]}},"error":"missing_resource"},
     {"id":"missing-vector","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.6.0","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open","scope":{"renderers":["standard"]}},{"name":"views.contribute"}],"contributes":{"views":[{"id":"songs","title":"Songs","presentation":"page","renderer":"standard","registration":"home","uiEntry":"code/ui.js","components":["TrackList","Button"],"skeleton":"list"}],"icons":[{"id":"chart","entry":"icons/list.json","name":"absent"}]}},"error":"missing_resource"}
   ]

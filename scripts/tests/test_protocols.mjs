@@ -21,3 +21,9 @@ for (const {id, manifest, error} of manifestCases) {
     else assert.deepEqual(readPluginArchive(buildPluginArchive(files)).manifest, manifest)
   })
 }
+
+test('standard controls remain available alongside derived player layouts', () => {
+  const node = {component: 'Pressable', props: {label: 'test'}}
+  assert.equal(validateProtocolPayload('StandardNode', node), node)
+  assert.throws(() => validateProtocolPayload('StandardNode', {...node, component: 'UnknownControl'}), {code: 'invalid_argument'})
+})
