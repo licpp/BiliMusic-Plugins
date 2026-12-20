@@ -14,6 +14,28 @@
   "supportUrl": "https://github.com/licpp/BiliMusic-Desktop/issues",
   "releases": [
     {
+      "version": "1.0.4",
+      "hostApiVersion": 2,
+      "format": "bmplugin/1",
+      "permissions": [
+        {
+          "name": "player.control"
+        }
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "harmony"
+      ],
+      "minAppVersion": "0.6.3",
+      "changelog": [
+        "机身顶部居中显示 BiliMusic，两侧可收起或打开播放设置。喜欢按钮移入屏幕，短屏自动改用左右布局。"
+      ],
+      "releaseUrl": "https://github.com/licpp/BiliMusic-Desktop/releases/download/plugin-bilimusic-examples.pocket-v1.0.4/bilimusic-examples.pocket-1.0.4.bmplugin",
+      "sha256": "b7e0d304560fa560deb4d901f45c942b5fcc11e245030eb50b72f0558b52df44",
+      "size": 41952
+    },
+    {
       "version": "1.0.3",
       "hostApiVersion": 2,
       "format": "bmplugin/1",
@@ -103,8 +125,8 @@
     }
   ],
   "screenshots": [
-    "assets/bilimusic-examples.pocket/phone-stacked.png",
-    "assets/bilimusic-examples.pocket/queue.png",
-    "assets/bilimusic-examples.pocket/lyrics.png"
+    "assets/bilimusic-examples.pocket/track-header.png",
+    "assets/bilimusic-examples.pocket/queue-header.png",
+    "assets/bilimusic-examples.pocket/lyrics-header.png"
   ]
 }
