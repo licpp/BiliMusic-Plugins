@@ -3481,54 +3481,66 @@ function visualLayoutBreakpoints(value, category, options) {
 // variables, at-rules or declarations can be provided by a layout.
 function validPartValue(value) {
   if (typeof value !== 'string' || !value.length || value.length > 384 || /[^a-zA-Z0-9 #.,%()+*/-]/.test(value) || value.includes('/*')) return false
+  if (/\b(fixed|sticky|revert|inherit|unset|initial)\b/i.test(value)) return false
+  return validPresentationTokens(value)
+}
+function validPresentationTokens(value) {
   const spec = VISUAL.presentation
   let depth = 0
-  for (const match of value.matchAll(/[a-zA-Z-][a-zA-Z0-9-]* *(?=\()|--[a-zA-Z0-9-]+|[()]/g)) {
+  for (const match of value.matchAll(/--[a-zA-Z0-9-]+|[a-zA-Z-][a-zA-Z0-9-]* *|[()]/g)) {
     const word = match[0].trim()
+    if (word !== '(' && word !== ')' && !word.startsWith('--') && value[match.index + match[0].length] !== '(') continue
     if (word === '(') {
       if (++depth > 5) return false
     } else if (word === ')') {
       if (--depth < 0) return false
     } else if (!(word.startsWith('--') ? spec.tokens : spec.functions).some(v => v === word)) return false
   }
-  return depth === 0 && !/\b(fixed|sticky|revert|inherit|unset|initial)\b/i.test(value)
+  return depth === 0
 }
-export function parseLayoutPresentation(value) {
+function presentationId(v) {
+  if (typeof v !== 'string' || !/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(v)) visualInvalid('presentation.id')
+}
+function validatePresentationRule(raw) {
   const spec = VISUAL.presentation
-  const id = v => {
-    if (typeof v !== 'string' || !/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(v)) visualInvalid('presentation.id')
-  }
-  const input = visualRecord(value, 'presentation', {required: ['rules'], optional: ['navigation']})
-  for (const raw of visualArray(input.rules, 'rules', {min: 0, max: 96})) {
-    const rule = visualRecord(raw, 'rule', {required: ['part', 'set'], optional: ['node', 'shape', 'minWidth', 'maxHeight']})
-    visualChoice(rule.part, 'part', spec.parts)
-    if (rule.node !== undefined) id(rule.node)
-    if (rule.shape !== undefined) id(rule.shape)
-    for (const k of ['minWidth', 'maxHeight']) if (rule[k] !== undefined) visualInteger(rule[k], k, {min: 1, max: 10000})
-    const set = visualRecord(rule.set, 'set', {required: [], optional: spec.properties})
-    if (rule.part === 'node' && rule.node === undefined) visualInvalid('presentation.node')
-    if (rule.part === 'surface' && (rule.node !== undefined || rule.shape !== undefined || Object.keys(set).some(k => k !== 'background' && k !== 'color'))) visualInvalid('presentation.surface')
-    if (Object.keys(set).length > 24 || !Object.values(set).every(validPartValue)) visualInvalid('presentation.set')
-  }
-  if (input.navigation !== undefined) {
-    const n = visualRecord(input.navigation, 'navigation', {required: ['display', 'input', 'initial', 'pages'], optional: ['heading', 'label', 'rows', 'step', 'axis']})
-    if (n.axis !== undefined) visualChoice(n.axis, 'axis', ['rotate', 'horizontal', 'vertical'])
-    id(n.input)
-    id(n.display)
-    if (n.heading !== undefined) id(n.heading)
-    if (n.label !== undefined && (typeof n.label !== 'string' || !/^[a-zA-Z0-9 一-鿿]{1,12}$/.test(n.label))) visualInvalid('navigation.label')
-    if (n.rows !== undefined) visualInteger(n.rows, 'rows', {min: 1, max: 12})
-    if (n.step !== undefined) visualNumber(n.step, 'step', {min: 0.1, max: 3})
-    const pages = visualRecord(n.pages, 'pages', {required: [], optional: spec.pages})
-    visualChoice(n.initial, 'initial', Object.keys(pages))
-    for (const [name, page] of Object.entries(pages)) {
-      const actions = visualRecord(page, name, {required: [], optional: spec.events})
-      for (const [event, target] of Object.entries(actions)) {
-        if (target === 'confirm' && event === 'select' && name === 'queue') continue
-        visualChoice(target, event, [...Object.keys(pages), 'back'])
-      }
+  const rule = visualRecord(raw, 'rule', {required: ['part', 'set'], optional: ['node', 'shape', 'minWidth', 'maxHeight']})
+  visualChoice(rule.part, 'part', spec.parts)
+  if (rule.node !== undefined) presentationId(rule.node)
+  if (rule.shape !== undefined) presentationId(rule.shape)
+  for (const k of ['minWidth', 'maxHeight']) if (rule[k] !== undefined) visualInteger(rule[k], k, {min: 1, max: 10000})
+  const set = visualRecord(rule.set, 'set', {required: [], optional: spec.properties})
+  if (rule.part === 'node' && rule.node === undefined) visualInvalid('presentation.node')
+  if (rule.part === 'surface' && (rule.node !== undefined || rule.shape !== undefined || Object.keys(set).some(k => k !== 'background' && k !== 'color'))) visualInvalid('presentation.surface')
+  if (Object.keys(set).length > 24 || !Object.values(set).every(validPartValue)) visualInvalid('presentation.set')
+}
+function validatePresentationNavigation(value) {
+  const spec = VISUAL.presentation
+  const n = visualRecord(value, 'navigation', {required: ['display', 'input', 'initial', 'pages'], optional: ['heading', 'label', 'rows', 'step', 'axis']})
+  if (n.axis !== undefined) visualChoice(n.axis, 'axis', ['rotate', 'horizontal', 'vertical'])
+  presentationId(n.input)
+  presentationId(n.display)
+  if (n.heading !== undefined) presentationId(n.heading)
+  if (n.label !== undefined && (typeof n.label !== 'string' || !/^[a-zA-Z0-9 一-鿿]{1,12}$/.test(n.label))) visualInvalid('navigation.label')
+  if (n.rows !== undefined) visualInteger(n.rows, 'rows', {min: 1, max: 12})
+  if (n.step !== undefined) visualNumber(n.step, 'step', {min: 0.1, max: 3})
+  const pages = visualRecord(n.pages, 'pages', {required: [], optional: spec.pages})
+  visualChoice(n.initial, 'initial', Object.keys(pages))
+  validatePageActions(pages)
+}
+function validatePageActions(pages) {
+  const spec = VISUAL.presentation
+  for (const [name, page] of Object.entries(pages)) {
+    const actions = visualRecord(page, name, {required: [], optional: spec.events})
+    for (const [event, target] of Object.entries(actions)) {
+      if (target === 'confirm' && event === 'select' && name === 'queue') continue
+      visualChoice(target, event, [...Object.keys(pages), 'back'])
     }
   }
+}
+export function parseLayoutPresentation(value) {
+  const input = visualRecord(value, 'presentation', {required: ['rules'], optional: ['navigation']})
+  for (const raw of visualArray(input.rules, 'rules', {min: 0, max: 96})) validatePresentationRule(raw)
+  if (input.navigation !== undefined) validatePresentationNavigation(input.navigation)
   return value
 }
 function visualValidateLayouts(context) {
