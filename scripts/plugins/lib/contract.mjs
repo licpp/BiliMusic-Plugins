@@ -864,6 +864,131 @@ export const STANDARD_COMPONENTS = Object.freeze({
   'DialogFooter': {'events': [], 'children': true}
 })
 export const VISUAL = {
+  'presentation': {
+    'parts': [
+      'heading',
+      'heading.primary',
+      'heading.secondary',
+      'control',
+      'control.pressed',
+      'track',
+      'track.art',
+      'track.meta',
+      'track.field',
+      'track.title',
+      'queue',
+      'queue.row',
+      'queue.selected',
+      'lyrics',
+      'lyrics.line',
+      'lyrics.current',
+      'lyrics.currentText',
+      'lyrics.inactive',
+      'lyrics.text',
+      'lyrics.translation',
+      'lyrics.body',
+      'lyrics.following',
+      'lyrics.context',
+      'decoration',
+      'paths',
+      'shape',
+      'dial',
+      'dial.body',
+      'dial.input',
+      'dial.heading',
+      'dial.center',
+      'dial.ring',
+      'dial.rim',
+      'transport',
+      'playPause',
+      'queue.icon',
+      'queue.label',
+      'select',
+      'status',
+      'progress',
+      'progress.track',
+      'progress.time',
+      'progress.duration',
+      'progress.input',
+      'control.region',
+      'previous',
+      'next',
+      'favorite',
+      'art',
+      'node',
+      'surface',
+      'background'
+    ],
+    'properties': [
+      '--cyan',
+      '--layout-accent',
+      '--layout-ink',
+      '--part-size',
+      'align-items',
+      'align-self',
+      'aspect-ratio',
+      'background',
+      'border',
+      'border-bottom',
+      'border-radius',
+      'bottom',
+      'box-shadow',
+      'color',
+      'display',
+      'fill',
+      'filter',
+      'flex',
+      'flex-direction',
+      'flex-wrap',
+      'font-family',
+      'font-size',
+      'font-weight',
+      'gap',
+      'grid-column',
+      'grid-row',
+      'grid-template-columns',
+      'height',
+      'inset',
+      'isolation',
+      'justify-content',
+      'left',
+      'letter-spacing',
+      'line-height',
+      'margin',
+      'margin-block',
+      'margin-top',
+      'mask-image',
+      'max-height',
+      'max-width',
+      'min-height',
+      'min-width',
+      'object-fit',
+      'opacity',
+      'overflow',
+      'padding',
+      'padding-inline',
+      'padding-right',
+      'place-items',
+      'pointer-events',
+      'position',
+      'right',
+      'stroke',
+      'text-align',
+      'text-overflow',
+      'text-shadow',
+      'text-wrap',
+      'top',
+      'transform',
+      'visibility',
+      'white-space',
+      'width',
+      'z-index'
+    ],
+    'pages': ['track', 'lyrics', 'queue'],
+    'events': ['select', 'menu', 'seek', 'after'],
+    'functions': ['linear-gradient', 'radial-gradient', 'var', 'min', 'max', 'clamp', 'calc', 'scale'],
+    'tokens': ['--layout-ink', '--layout-accent', '--layout-face', '--layout-face-alt', '--layout-accent-soft', '--text-12', '--text-14', '--text-15', '--part-size']
+  },
   'schema': 1,
   'minimumApp': '0.6.0',
   'limits': {
@@ -3179,7 +3304,7 @@ const visualDocumentFields = {
   },
   layouts: {
     required: ['schema', 'surface', 'root'],
-    optional: ['capabilities', 'platforms', 'breakpoints']
+    optional: ['capabilities', 'platforms', 'breakpoints', 'presentation']
   },
   presets: {
     required: ['schema'],
@@ -3352,12 +3477,71 @@ function visualLayoutBreakpoints(value, category, options) {
     visualTree(point.root, at + '.root', {manifest: options.manifest, state: options.state, depth: 1})
   })
 }
+// Values are a bounded language. No URLs, escapes, selectors, arbitrary
+// variables, at-rules or declarations can be provided by a layout.
+function validPartValue(value) {
+  if (typeof value !== 'string' || !value.length || value.length > 384 || /[^a-zA-Z0-9 #.,%()+*/-]/.test(value) || value.includes('/*')) return false
+  const spec = VISUAL.presentation
+  let depth = 0
+  for (const match of value.matchAll(/[a-zA-Z-][a-zA-Z0-9-]* *(?=\()|--[a-zA-Z0-9-]+|[()]/g)) {
+    const word = match[0].trim()
+    if (word === '(') {
+      if (++depth > 5) return false
+    } else if (word === ')') {
+      if (--depth < 0) return false
+    } else if (!(word.startsWith('--') ? spec.tokens : spec.functions).some(v => v === word)) return false
+  }
+  return depth === 0 && !/\b(fixed|sticky|revert|inherit|unset|initial)\b/i.test(value)
+}
+export function parseLayoutPresentation(value) {
+  const spec = VISUAL.presentation
+  const id = v => {
+    if (typeof v !== 'string' || !/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(v)) visualInvalid('presentation.id')
+  }
+  const input = visualRecord(value, 'presentation', {required: ['rules'], optional: ['navigation']})
+  for (const raw of visualArray(input.rules, 'rules', {min: 0, max: 96})) {
+    const rule = visualRecord(raw, 'rule', {required: ['part', 'set'], optional: ['node', 'shape', 'minWidth', 'maxHeight']})
+    visualChoice(rule.part, 'part', spec.parts)
+    if (rule.node !== undefined) id(rule.node)
+    if (rule.shape !== undefined) id(rule.shape)
+    for (const k of ['minWidth', 'maxHeight']) if (rule[k] !== undefined) visualInteger(rule[k], k, {min: 1, max: 10000})
+    const set = visualRecord(rule.set, 'set', {required: [], optional: spec.properties})
+    if (rule.part === 'node' && rule.node === undefined) visualInvalid('presentation.node')
+    if (rule.part === 'surface' && (rule.node !== undefined || rule.shape !== undefined || Object.keys(set).some(k => k !== 'background' && k !== 'color'))) visualInvalid('presentation.surface')
+    if (Object.keys(set).length > 24 || !Object.values(set).every(validPartValue)) visualInvalid('presentation.set')
+  }
+  if (input.navigation !== undefined) {
+    const n = visualRecord(input.navigation, 'navigation', {required: ['display', 'input', 'initial', 'pages'], optional: ['heading', 'label', 'rows', 'step', 'axis']})
+    if (n.axis !== undefined) visualChoice(n.axis, 'axis', ['rotate', 'horizontal', 'vertical'])
+    id(n.input)
+    id(n.display)
+    if (n.heading !== undefined) id(n.heading)
+    if (n.label !== undefined && (typeof n.label !== 'string' || !/^[a-zA-Z0-9 一-鿿]{1,12}$/.test(n.label))) visualInvalid('navigation.label')
+    if (n.rows !== undefined) visualInteger(n.rows, 'rows', {min: 1, max: 12})
+    if (n.step !== undefined) visualNumber(n.step, 'step', {min: 0.1, max: 3})
+    const pages = visualRecord(n.pages, 'pages', {required: [], optional: spec.pages})
+    visualChoice(n.initial, 'initial', Object.keys(pages))
+    for (const [name, page] of Object.entries(pages)) {
+      const actions = visualRecord(page, name, {required: [], optional: spec.events})
+      for (const [event, target] of Object.entries(actions)) {
+        if (target === 'confirm' && event === 'select' && name === 'queue') continue
+        visualChoice(target, event, [...Object.keys(pages), 'back'])
+      }
+    }
+  }
+  return value
+}
 function visualValidateLayouts(context) {
   const {item, category, manifest, required} = context
   required.add('visual.layout')
   visualChoice(item.surface, category + '.surface', visualSurfaceSet)
   const state = {count: 0, ids: new Set(), regions: new Set()}
   visualTree(item.root, category + '.root', {manifest, state, depth: 1})
+  if (item.presentation !== undefined) {
+    if (manifest.minAppVersion !== undefined && !visualVersionAtLeast(manifest.minAppVersion, '0.6.3')) visualInvalid('minAppVersion')
+    const presentation = parseLayoutPresentation(item.presentation)
+    if (presentation.navigation?.pages.queue) visualActionPermission({manifest, platforms: context.platforms, name: 'player.control', field: 'presentation.navigation'})
+  }
   visualLayoutBreakpoints(item.breakpoints, category, {manifest, state})
 }
 function visualPresetLayout(value, field, manifest) {
@@ -3443,7 +3627,7 @@ export function visualVersionAtLeast(version, minimum) {
   return left[0] > right[0] || (left[0] === right[0] && (left[1] > right[1] || (left[1] === right[1] && left[2] >= right[2])))
 }
 export function visualDocumentMinimumApp(category, document) {
-  return category === 'layouts' && isVisualDerivedLayoutDocument(document) ? VISUAL_LAYOUT_DERIVATION_MIN_APP : VISUAL_MIN_APP
+  return category === 'layouts' && (isVisualDerivedLayoutDocument(document) || (plain(document) && own(document, 'presentation'))) ? VISUAL_LAYOUT_DERIVATION_MIN_APP : VISUAL_MIN_APP
 }
 function deepFreezeContract(value) {
   if (Array.isArray(value)) {
