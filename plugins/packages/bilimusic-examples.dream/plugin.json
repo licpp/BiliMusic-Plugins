@@ -14,6 +14,32 @@
   "supportUrl": "https://github.com/licpp/BiliMusic-Desktop/issues",
   "releases": [
     {
+      "version": "1.0.1",
+      "hostApiVersion": 2,
+      "format": "bmplugin/1",
+      "permissions": [
+        {
+          "name": "player.control"
+        }
+      ],
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "minAppVersion": "0.6.3",
+      "changelog": [
+        "全屏歌词、月色山景和响应式排版由插件独立提供。"
+      ],
+      "releaseUrl": "https://github.com/licpp/BiliMusic-Desktop/releases/download/plugin-bilimusic-examples.dream-v1.0.1/bilimusic-examples.dream-1.0.1.bmplugin",
+      "sha256": "74d656b38970d7bd8b36d1a90fd46b72d51c8544b52f9be6ade3d8ed12dec53b",
+      "size": 26950
+    },
+    {
       "version": "1.0.0",
       "hostApiVersion": 2,
       "format": "bmplugin/1",
