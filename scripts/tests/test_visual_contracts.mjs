@@ -13,6 +13,7 @@ import {
   VISUAL_BUILTIN_LAYOUTS,
   VISUAL_LAYOUT_DERIVATION_MIN_APP,
   VISUAL_MIN_APP,
+  VISUAL_OPTIONS_MIN_APP,
   WINDOW_FEATURES,
   isVisualHostControl,
   permissionsForCall,
@@ -44,6 +45,15 @@ const sample = (name, category, contribution) => {
 test('generated visual contract metadata is the shared sample and advertises no unimplemented runtime protocol', () => {
   assert.deepEqual(visual.metadata, VISUAL)
   assert.equal(VISUAL.schema, 1)
+  assert.equal(VISUAL_OPTIONS_MIN_APP, '0.6.4')
+  assert.equal(VISUAL.options.minimumApp, '0.6.4')
+  assert.deepEqual([...VISUAL.options.targetTypes], ['component', 'effect', 'style', 'region'])
+  assert.deepEqual([...VISUAL.options.tiers], ['basic', 'advanced'])
+  assert.equal(VISUAL.options.limits.options, 64)
+  assert.equal(VISUAL.options.limits.bindings, 16)
+  assert.equal(VISUAL.options.styleKinds.color, 'color')
+  assert.equal(VISUAL.options.styleKinds.opacity, 'number')
+  assert.equal(VISUAL.options.styleKinds.display, 'enum')
   assert.deepEqual(Object.keys(VISUAL.roles), Object.keys(visual.metadata.roles))
   assert.deepEqual(VISUAL.drawing, {backends: ['auto', 'canvas2d', 'pixi', 'three'], layerKinds: ['rect', 'ellipse', 'path', 'bars', 'particles'], limits: {layers: 32, instances: 256, bars: 64}})
   for (const name of ['audio.bands', 'audio.energy', 'audio.peak', 'render.waapi', 'render.canvas2d', 'render.webgl2']) assert.equal(VISUAL.capabilities[name].length, VISUAL.platforms.length, name)
@@ -58,18 +68,20 @@ test('generated visual contract metadata is the shared sample and advertises no 
 test('vendored contracts record their source and share the R47 derived-layout rules', async () => {
   const meta = JSON.parse(await readFile(new URL('../plugins/lib/contracts.meta.json', import.meta.url), 'utf8'))
   assert.equal(meta.source, 'https://github.com/licpp/BiliMusic-Desktop')
-  assert.equal(meta.baseCommit, '4e3494dacd838b701d5e22273d83257ca0ad38aa')
+  assert.equal(meta.baseCommit, '8b1ea4a17894aaaf8937554ba1bbe3e8e8b14ff6')
   assert.match(meta.sdkVersion, /^\d+\.\d+\.\d+$/)
   assert.match(meta.generator, /plugins:contracts.*--market/)
   assert.ok(meta.resync.includes('m12-parity.json'))
+  assert.ok(meta.resync.includes('m13-parity.json'))
   assert.deepEqual(
     meta.files.map(item => item.vendored),
-    ['scripts/plugins/lib/contract.mjs', 'scripts/tests/protocols.json', 'scripts/tests/m12-parity.json']
+    ['scripts/plugins/lib/contract.mjs', 'scripts/tests/protocols.json', 'scripts/tests/m12-parity.json', 'scripts/tests/m13-parity.json']
   )
   const expectedSourceSha256 = {
-    'scripts/plugins/lib/contract.mjs': '2e764a27e183808bbd883cf4ca84feb48f36e5a3c4472adf4f4f9d9c6f15a3df',
-    'scripts/tests/protocols.json': '6b6689b16dc8c8147df1da2f89cbb3273f391d32e2d19248d3f94b4d040f58c6',
-    'scripts/tests/m12-parity.json': '93e82de67b2a377998495dfe71bb33ae7e22408f6b2eea2b3e3fe5273c5668bd'
+    'scripts/plugins/lib/contract.mjs': 'b4211de68ea3d59b36078b72fdf957a76f4ada8dc11e7e22647d4f7ff4b074f5',
+    'scripts/tests/protocols.json': 'f19941865fbe2e46dbee98e1f5ea9555359278b0cf9ce3c73834c7ab772ee8f5',
+    'scripts/tests/m12-parity.json': '93e82de67b2a377998495dfe71bb33ae7e22408f6b2eea2b3e3fe5273c5668bd',
+    'scripts/tests/m13-parity.json': '26b8245c08e54a1e34feff5e51de89bd07fbdbad5cbf6ad52519609ed1d0ba00'
   }
   for (const item of meta.files) {
     assert.equal(item.sourceSha256, expectedSourceSha256[item.vendored], item.vendored)
@@ -79,6 +91,7 @@ test('vendored contracts record their source and share the R47 derived-layout ru
   }
   assert.equal(VISUAL_MIN_APP, '0.6.0')
   assert.equal(VISUAL_LAYOUT_DERIVATION_MIN_APP, '0.6.3')
+  assert.equal(VISUAL_OPTIONS_MIN_APP, '0.6.4')
   assert.equal(VISUAL.minimumApp, '0.6.0')
   assert.equal(VISUAL.layoutDerivation.minimumApp, '0.6.3')
   assert.equal(visualVersionAtLeast('0.6.3', '0.6.3'), true)

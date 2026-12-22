@@ -1,23 +1,23 @@
 {
   "source": "https://github.com/licpp/BiliMusic-Desktop",
-  "baseCommit": "4e3494dacd838b701d5e22273d83257ca0ad38aa",
+  "baseCommit": "8b1ea4a17894aaaf8937554ba1bbe3e8e8b14ff6",
   "sdkVersion": "1.10.0",
   "generator": "pnpm run plugins:contracts -- --market <BiliMusic-Plugins checkout>",
-  "resync": "Run the host generator offline from a BiliMusic-Desktop checkout, copy tests/fixtures/m12-parity.json byte-for-byte to scripts/tests/m12-parity.json, update sourceSha256/sha256 in this file, then run node --test scripts/tests/*.mjs.",
+  "resync": "Run the host generator offline from a BiliMusic-Desktop checkout, copy tests/fixtures/m12-parity.json and tests/fixtures/m13-parity.json byte-for-byte to scripts/tests/, update sourceSha256/sha256 in this file, then run node --test scripts/tests/*.mjs.",
   "files": [
     {
       "vendored": "scripts/plugins/lib/contract.mjs",
       "source": "packages/plugin-sdk/contract.mjs",
       "transform": "oxfmt with the host .oxfmtrc.json",
-      "sourceSha256": "2e764a27e183808bbd883cf4ca84feb48f36e5a3c4472adf4f4f9d9c6f15a3df",
-      "sha256": "fa2b3c73b345339ace29b7bb3b248421db275542bee394bbfd2fa047b39b473e"
+      "sourceSha256": "b4211de68ea3d59b36078b72fdf957a76f4ada8dc11e7e22647d4f7ff4b074f5",
+      "sha256": "0141e777488a8e6b141891635b2031bb73e9dc1333c7bf38f1c667804bc42d81"
     },
     {
       "vendored": "scripts/tests/protocols.json",
       "source": "tests/fixtures/ui-plugin/protocols.json",
       "transform": "byte-for-byte copy",
-      "sourceSha256": "6b6689b16dc8c8147df1da2f89cbb3273f391d32e2d19248d3f94b4d040f58c6",
-      "sha256": "6b6689b16dc8c8147df1da2f89cbb3273f391d32e2d19248d3f94b4d040f58c6"
+      "sourceSha256": "f19941865fbe2e46dbee98e1f5ea9555359278b0cf9ce3c73834c7ab772ee8f5",
+      "sha256": "f19941865fbe2e46dbee98e1f5ea9555359278b0cf9ce3c73834c7ab772ee8f5"
     },
     {
       "vendored": "scripts/tests/m12-parity.json",
@@ -25,6 +25,13 @@
       "transform": "byte-for-byte copy",
       "sourceSha256": "93e82de67b2a377998495dfe71bb33ae7e22408f6b2eea2b3e3fe5273c5668bd",
       "sha256": "93e82de67b2a377998495dfe71bb33ae7e22408f6b2eea2b3e3fe5273c5668bd"
+    },
+    {
+      "vendored": "scripts/tests/m13-parity.json",
+      "source": "tests/fixtures/m13-parity.json",
+      "transform": "byte-for-byte copy",
+      "sourceSha256": "26b8245c08e54a1e34feff5e51de89bd07fbdbad5cbf6ad52519609ed1d0ba00",
+      "sha256": "26b8245c08e54a1e34feff5e51de89bd07fbdbad5cbf6ad52519609ed1d0ba00"
     }
   ]
 }

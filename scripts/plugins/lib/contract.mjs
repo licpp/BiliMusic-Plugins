@@ -537,6 +537,7 @@ const protocolChecks = {
 export const PROTOCOL_MIN_APP = '0.6.0'
 export const VISUAL_MIN_APP = '0.6.0'
 export const VISUAL_LAYOUT_DERIVATION_MIN_APP = '0.6.3'
+export const VISUAL_OPTIONS_MIN_APP = '0.6.4'
 export const PROTOCOL_VERSIONS = Object.freeze({'bilimusic.content.browse': 1, 'bilimusic.content.resolve': 1, 'standard-ui': 2, 'standard-navigation': 1, 'player.queue-entries': 1})
 export const PROTOCOL_LIMITS = Object.freeze({'pageEntries': 200, 'batchBytes': 65536, 'unacknowledged': 4, 'nodes': 4096, 'depth': 32, 'icons': 64, 'navigationDepth': 8, 'navigationBytes': 131072})
 export const STANDARD_UI_FEATURES = Object.freeze(['standard-ui.layout', 'standard-ui.display', 'standard-ui.icons', 'standard-ui.input', 'standard-ui.overlay', 'standard-ui.controls', 'standard-ui.menu'])
@@ -1911,6 +1912,78 @@ export const VISUAL = {
   'maskKinds': ['rect', 'ellipse', 'linear-gradient', 'radial-gradient', 'path'],
   'paramTypes': ['number', 'color', 'boolean', 'enum', 'string'],
   'paramUnits': ['ratio', 'px', 'deg', 'ms', 'none'],
+  'options': {
+    'schema': 1,
+    'minimumApp': '0.6.4',
+    'limits': {'options': 64, 'bindings': 16, 'pathLength': 384, 'pathSegments': 12, 'labelLength': 160, 'groupLength': 64, 'valueLabels': 32},
+    'targetTypes': ['component', 'effect', 'style', 'region'],
+    'tiers': ['basic', 'advanced'],
+    'styleKinds': {
+      '--cyan': 'color',
+      '--layout-accent': 'color',
+      '--layout-ink': 'color',
+      '--part-size': 'number',
+      'align-items': 'enum',
+      'align-self': 'enum',
+      'aspect-ratio': 'number',
+      'background': 'color',
+      'border': 'color',
+      'border-bottom': 'color',
+      'border-radius': 'number',
+      'bottom': 'number',
+      'box-shadow': 'color',
+      'color': 'color',
+      'display': 'enum',
+      'fill': 'color',
+      'filter': 'enum',
+      'flex': 'number',
+      'flex-direction': 'enum',
+      'flex-wrap': 'enum',
+      'font-family': 'enum',
+      'font-size': 'number',
+      'font-weight': 'number',
+      'gap': 'number',
+      'grid-column': 'enum',
+      'grid-row': 'enum',
+      'grid-template-columns': 'enum',
+      'height': 'number',
+      'inset': 'number',
+      'isolation': 'enum',
+      'justify-content': 'enum',
+      'left': 'number',
+      'letter-spacing': 'number',
+      'line-height': 'number',
+      'margin': 'number',
+      'margin-block': 'number',
+      'margin-top': 'number',
+      'mask-image': 'enum',
+      'max-height': 'number',
+      'max-width': 'number',
+      'min-height': 'number',
+      'min-width': 'number',
+      'object-fit': 'enum',
+      'opacity': 'number',
+      'overflow': 'enum',
+      'padding': 'number',
+      'padding-inline': 'number',
+      'padding-right': 'number',
+      'place-items': 'enum',
+      'pointer-events': 'enum',
+      'position': 'enum',
+      'right': 'number',
+      'stroke': 'color',
+      'text-align': 'enum',
+      'text-overflow': 'enum',
+      'text-shadow': 'color',
+      'text-wrap': 'enum',
+      'top': 'number',
+      'transform': 'enum',
+      'visibility': 'enum',
+      'white-space': 'enum',
+      'width': 'number',
+      'z-index': 'number'
+    }
+  },
   'sensitiveTokens': ['account', 'uid', 'token', 'secret', 'password', 'cookie', 'credential', 'authorization', 'session', 'file', 'path', 'url', 'origin', 'query', 'permission', 'grant', 'html', 'script', 'css', 'selector']
 }
 // </generated-contracts>
@@ -2694,10 +2767,11 @@ function visualEnumParam(item, at, def) {
   if (item.default !== undefined && !values.includes(visualText(item.default, at + '.default', 64))) visualInvalid(at + '.default')
   def.values = values
 }
-function visualStringParam(item, at) {
+function visualStringParam(item, at, def) {
   if (item.min !== undefined || item.max !== undefined || item.step !== undefined || item.unit !== undefined || item.values !== undefined) visualInvalid(at)
   const maxLength = item.maxLength === undefined ? 4096 : visualInteger(item.maxLength, at + '.maxLength', {min: 1, max: 4096})
   if (item.default !== undefined) visualText(item.default, at + '.default', {max: maxLength, min: 0})
+  def.maxLength = maxLength
 }
 function visualParamDefinition(item, type, at) {
   const def = {type}
@@ -2705,7 +2779,7 @@ function visualParamDefinition(item, type, at) {
   else if (type === 'color') visualColorParam(item, at)
   else if (type === 'boolean') visualBooleanParam(item, at)
   else if (type === 'enum') visualEnumParam(item, at, def)
-  else visualStringParam(item, at)
+  else visualStringParam(item, at, def)
   return def
 }
 function visualParams(value, field) {
@@ -3308,7 +3382,7 @@ const visualDocumentFields = {
   },
   presets: {
     required: ['schema'],
-    optional: ['capabilities', 'platforms', 'layout', 'bindings', 'params', 'variants']
+    optional: ['capabilities', 'platforms', 'layout', 'bindings', 'params', 'variants', 'options']
   }
 }
 function visualEffectMatch(value, field) {
@@ -3606,6 +3680,396 @@ function visualValidatePresets(context) {
   visualPresetVariants(item.variants, category, manifest)
   if (item.variants !== undefined) hasSelection = true
   if (!hasSelection) visualInvalid(category)
+  if (item.options !== undefined) visualValidateOptions(manifest, item, category, context.platforms, context.documents)
+}
+const visualOptionSpec = VISUAL.options
+function visualOptionDocument(documents, reference) {
+  if (!documents) return undefined
+  if (documents instanceof Map) return documents.get(reference)
+  if (Object.hasOwn(documents, reference)) return documents[reference]
+  return undefined
+}
+// eslint-disable-next-line @typescript-eslint/max-params -- Option binding validation shares one manifest/category helper.
+function visualOptionContributionRef(value, field, manifest, categories) {
+  visualRef(value, field, {manifest, categories, allowHost: false})
+  return value
+}
+function visualOptionInstancePath(value, field) {
+  const path = visualText(value, field, visualOptionSpec.limits.pathLength)
+  if (path.includes('|')) visualInvalid(field)
+  const segments = path.split('/')
+  if (segments.length < 1 || segments.length > visualOptionSpec.limits.pathSegments) visualInvalid(field)
+  for (const segment of segments) visualRegionId(segment, field)
+  return path
+}
+function visualOptionParamKey(value, field) {
+  const key = visualLocalId(value, field)
+  visualScalarKey(key, field)
+  return key
+}
+function visualOptionLayoutTarget(value, field) {
+  const target = visualText(value, field, 160)
+  if (!target.startsWith('layout:') || !visualSurfaceSet.has(target.slice('layout:'.length))) visualInvalid(field)
+  return target
+}
+// eslint-disable-next-line @typescript-eslint/max-params -- Option binding parser keeps manifest context for public ref checks.
+function visualOptionBinding(raw, field, manifest, permissive = false) {
+  if (!plain(raw)) visualInvalid(field)
+  const typeValue = raw.type
+  if (typeof typeValue !== 'string' || !visualOptionSpec.targetTypes.includes(typeValue)) visualInvalid(field + '.type')
+  const type = typeValue
+  const fields = {
+    component: {required: ['type', 'target', 'instancePath', 'contributionRef', 'param'], categories: ['widgets']},
+    effect: {required: ['type', 'target', 'instancePath', 'contributionRef', 'param'], categories: ['effects']},
+    style: {required: ['type', 'target', 'instancePath', 'contributionRef', 'part', 'property'], categories: ['layouts']},
+    region: {required: ['type', 'target', 'instancePath', 'contributionRef', 'region'], categories: ['layouts']}
+  }
+  const spec = fields[type]
+  const item = visualRecord(raw, field, {required: spec.required})
+  const target = visualOptionLayoutTarget(item.target, field + '.target')
+  const instancePath = visualOptionInstancePath(item.instancePath, field + '.instancePath')
+  let contributionRef
+  if (permissive) {
+    const ref = visualText(item.contributionRef, field + '.contributionRef', 200)
+    const parts = ref.split('/')
+    if (parts.length !== 3 || !visualPluginName(parts[0]) || !spec.categories.includes(parts[1]) || !localId(parts[2])) visualInvalid(field + '.contributionRef')
+    contributionRef = ref
+  } else contributionRef = visualOptionContributionRef(item.contributionRef, field + '.contributionRef', manifest, spec.categories)
+  if (type === 'component' || type === 'effect') return Object.freeze({type, target, instancePath, contributionRef, param: visualOptionParamKey(item.param, field + '.param')})
+  if (type === 'style') {
+    return Object.freeze({
+      type,
+      target,
+      instancePath,
+      contributionRef,
+      part: visualChoice(item.part, field + '.part', VISUAL.presentation.parts),
+      property: visualChoice(item.property, field + '.property', VISUAL.presentation.properties)
+    })
+  }
+  return Object.freeze({type, target, instancePath, contributionRef, region: visualRegionId(item.region, field + '.region')})
+}
+// eslint-disable-next-line sonarjs/cognitive-complexity, @typescript-eslint/max-params -- One bounded parser validates all option declaration fields and style compatibility.
+function visualOptionDeclarationInfo(raw, field, manifest, presetPlatforms, index, permissive = false) {
+  if (!plain(raw)) visualInvalid(field)
+  const item = visualRecord(raw, field, {
+    required: ['id', 'type', 'label', 'bindings'],
+    optional: ['default', 'min', 'max', 'step', 'unit', 'values', 'valueLabels', 'maxLength', 'group', 'order', 'advanced', 'platforms', 'when']
+  })
+  const id = visualOptionParamKey(item.id, field + '.id')
+  const type = visualChoice(item.type, field + '.type', visualParamTypeSet)
+  const label = visualText(item.label, field + '.label', visualOptionSpec.limits.labelLength)
+  let min
+  let max
+  let step
+  let unit
+  let values
+  let valueLabels
+  let maxLength
+  let defaultValue
+  const forbid = (...keys) => {
+    for (const key of keys) if (item[key] !== undefined) visualInvalid(field + '.' + key)
+  }
+  if (type === 'number') {
+    forbid('values', 'valueLabels', 'maxLength')
+    min = visualOptionalNumber(item.min, field + '.min', {min: -1e9, max: 1e9})
+    max = visualOptionalNumber(item.max, field + '.max', {min: -1e9, max: 1e9})
+    if (min !== undefined && max !== undefined && min > max) visualInvalid(field)
+    if (item.step !== undefined) step = visualNumber(item.step, field + '.step', {min: 1e-9, max: 1e9})
+    if (item.unit !== undefined) unit = visualChoice(item.unit, field + '.unit', visualParamUnitSet)
+    if (item.default !== undefined) {
+      visualNumberParamDefault(item.default, field + '.default', {min, max})
+      defaultValue = item.default
+    }
+  } else if (type === 'color') {
+    forbid('min', 'max', 'step', 'unit', 'values', 'valueLabels', 'maxLength')
+    if (item.default !== undefined) defaultValue = visualColor(item.default, field + '.default')
+  } else if (type === 'boolean') {
+    forbid('min', 'max', 'step', 'unit', 'values', 'valueLabels', 'maxLength')
+    if (item.default !== undefined) defaultValue = visualBoolean(item.default, field + '.default')
+  } else if (type === 'enum') {
+    forbid('min', 'max', 'step', 'unit', 'maxLength')
+    values = visualArray(item.values, field + '.values', {min: 1, max: 32}).map((entry, position) => visualText(entry, field + '.values[' + position + ']', 64))
+    if (new Set(values).size !== values.length) visualInvalid(field + '.values')
+    if (item.default !== undefined) {
+      const fallback = visualText(item.default, field + '.default', 64)
+      if (!values.includes(fallback)) visualInvalid(field + '.default')
+      defaultValue = fallback
+    }
+    if (item.valueLabels !== undefined) {
+      if (!plain(item.valueLabels)) visualInvalid(field + '.valueLabels')
+      const entries = Object.entries(item.valueLabels)
+      if (entries.length > visualOptionSpec.limits.valueLabels) visualInvalid(field + '.valueLabels')
+      valueLabels = {}
+      for (const [key, textValue] of entries) {
+        if (key === '__proto__' || key === 'constructor' || key === 'prototype' || !values.includes(key)) visualInvalid(field + '.valueLabels')
+        valueLabels[key] = visualText(textValue, field + '.valueLabels.' + key, visualOptionSpec.limits.labelLength)
+      }
+    }
+  } else {
+    forbid('min', 'max', 'step', 'unit', 'values', 'valueLabels')
+    maxLength = item.maxLength === undefined ? 4096 : visualInteger(item.maxLength, field + '.maxLength', {min: 1, max: 4096})
+    if (item.default !== undefined) defaultValue = visualText(item.default, field + '.default', {max: maxLength, min: 0})
+  }
+  const group = item.group === undefined ? undefined : visualText(item.group, field + '.group', visualOptionSpec.limits.groupLength)
+  const order = item.order === undefined ? undefined : visualNumber(item.order, field + '.order', {min: -10000, max: 10000})
+  const advanced = item.advanced === undefined ? undefined : visualBoolean(item.advanced, field + '.advanced')
+  let platforms = [...presetPlatforms]
+  if (item.platforms !== undefined) {
+    const list = visualArray(item.platforms, field + '.platforms', {min: 1, max: visualPlatformsAll.length})
+    const seen = new Set()
+    platforms = list.map((entry, position) => {
+      const platform = visualChoice(entry, field + '.platforms[' + position + ']', visualPlatformSet)
+      if (seen.has(platform) || !presetPlatforms.includes(platform)) visualInvalid(field + '.platforms')
+      seen.add(platform)
+      return platform
+    })
+  }
+  let when
+  if (item.when !== undefined) {
+    const condition = visualRecord(item.when, field + '.when', {required: ['option', 'equals']})
+    when = Object.freeze({option: visualLocalId(condition.option, field + '.when.option'), equals: visualScalarValue(condition.equals, field + '.when.equals')})
+  }
+  const bindings = visualArray(item.bindings, field + '.bindings', {min: 1, max: visualOptionSpec.limits.bindings}).map((entry, position) => visualOptionBinding(entry, field + '.bindings[' + position + ']', manifest, permissive))
+  for (const binding of bindings) {
+    if (binding.type === 'style') {
+      const kind = visualOptionSpec.styleKinds[binding.property]
+      if (!kind) visualInvalid(field + '.bindings')
+      if (kind === 'color' && type !== 'color') visualInvalid(field + '.bindings')
+      if (kind === 'number' && type !== 'number') visualInvalid(field + '.bindings')
+      if (kind === 'enum' && type !== 'enum') visualInvalid(field + '.bindings')
+      if (kind === 'enum' && type === 'enum') {
+        for (const value of values ?? []) if (!validPartValue(value)) visualInvalid(field + '.values')
+        if (defaultValue !== undefined && !validPartValue(String(defaultValue))) visualInvalid(field + '.default')
+      }
+    }
+    if (binding.type === 'region' && type !== 'boolean') visualInvalid(field + '.bindings')
+  }
+  return Object.freeze({
+    id,
+    type,
+    label,
+    ...(defaultValue !== undefined ? {default: defaultValue} : {}),
+    ...(min !== undefined ? {min} : {}),
+    ...(max !== undefined ? {max} : {}),
+    ...(step !== undefined ? {step} : {}),
+    ...(unit !== undefined ? {unit: unit} : {}),
+    ...(values ? {values: Object.freeze([...values])} : {}),
+    ...(valueLabels ? {valueLabels: Object.freeze(valueLabels)} : {}),
+    ...(maxLength !== undefined ? {maxLength} : {}),
+    ...(group !== undefined ? {group} : {}),
+    ...(order !== undefined ? {order} : {}),
+    ...(advanced !== undefined ? {advanced} : {}),
+    platforms: Object.freeze(platforms),
+    ...(when ? {when} : {}),
+    bindings: Object.freeze(bindings),
+    index
+  })
+}
+function visualOptionAccepts(declaration, value) {
+  if (!isVisualOptionScalar(value)) return false
+  if (declaration.type === 'number') {
+    const numberValue = value
+    return Number.isFinite(numberValue) && (declaration.min === undefined || numberValue >= declaration.min) && (declaration.max === undefined || numberValue <= declaration.max) && (declaration.step === undefined || Math.abs(numberValue / declaration.step - Math.round(numberValue / declaration.step)) < 1e-9)
+  }
+  if (declaration.type === 'boolean') return typeof value === 'boolean'
+  if (declaration.type === 'color') return typeof value === 'string' && visualColorPattern.test(value)
+  if (declaration.type === 'enum') return typeof value === 'string' && (declaration.values ?? []).includes(value)
+  return typeof value === 'string' && value.length <= (declaration.maxLength ?? 4096)
+}
+function isVisualOptionScalar(value) {
+  if (typeof value === 'number') return Number.isFinite(value)
+  if (typeof value === 'boolean') return true
+  return typeof value === 'string' && value.length <= 160 && !/\p{Cc}/u.test(value) && !value.includes('://') && !value.includes('..') && !/[\\/:<>{}]/u.test(value)
+}
+function visualOptionWriteKey(binding) {
+  if (binding.type === 'component' || binding.type === 'effect') return `${binding.type}:${binding.target}:${binding.instancePath}:${binding.contributionRef}:${binding.param}`
+  if (binding.type === 'style') return `style:${binding.target}:${binding.instancePath}:${binding.contributionRef}:${binding.part}:${binding.property}`
+  return `region:${binding.target}:${binding.instancePath}:${binding.contributionRef}:${binding.region}`
+}
+function visualOptionIndexLayout(document) {
+  const regions = []
+  const components = []
+  const nodesByPath = new Map()
+  const validRegionId = value => {
+    if (typeof value !== 'string') return false
+    try {
+      visualRegionId(value, 'id')
+      return true
+    } catch {
+      return false
+    }
+  }
+  const walk = (value, parentSegments) => {
+    if (!plain(value)) return
+    const node = value
+    const segments = validRegionId(node.id) ? [...parentSegments, node.id] : [...parentSegments]
+    const path = segments.join('/')
+    if (validRegionId(node.id) && !nodesByPath.has(path)) nodesByPath.set(path, node)
+    const type = typeof node.type === 'string' ? node.type : ''
+    if (type === 'region') {
+      if (validRegionId(node.id)) regions.push({id: node.id, path, node})
+      return
+    }
+    if ((type === 'component' || type === 'widget') && typeof node.ref === 'string' && validRegionId(node.id)) {
+      components.push({ref: node.ref, path})
+      return
+    }
+    if (Array.isArray(node.children)) for (const child of node.children) walk(child, segments)
+  }
+  walk(document.root, [])
+  if (Array.isArray(document.breakpoints)) for (const breakpoint of document.breakpoints) if (plain(breakpoint)) walk(breakpoint.root, [])
+  return {regions, components, nodesByPath}
+}
+function visualPresetMergedForPlatform(item, platform) {
+  const bindings = {}
+  const writeBindings = value => {
+    if (!plain(value)) return
+    for (const [region, reference] of Object.entries(value)) if (typeof reference === 'string') bindings[region] = reference
+  }
+  writeBindings(item.bindings)
+  let layout = typeof item.layout === 'string' ? item.layout : undefined
+  if (Array.isArray(item.variants)) {
+    const variant = item.variants.find(entry => plain(entry) && Array.isArray(entry.platforms) && entry.platforms.includes(platform))
+    if (plain(variant)) {
+      const variantRecord = variant
+      if (typeof variantRecord.layout === 'string') layout = variantRecord.layout
+      writeBindings(variantRecord.bindings)
+    }
+  }
+  return {layout, bindings}
+}
+// eslint-disable-next-line sonarjs/cognitive-complexity -- Target parameter compatibility checks every closed parameter type in one guard.
+function visualOptionParamMatches(option, target) {
+  if (option.type !== target.type) return false
+  if (option.type === 'number') {
+    if (target.min !== undefined && option.min !== undefined && option.min < target.min) return false
+    if (target.max !== undefined && option.max !== undefined && option.max > target.max) return false
+    if (option.default !== undefined) {
+      const value = option.default
+      if ((target.min !== undefined && value < target.min) || (target.max !== undefined && value > target.max)) return false
+    }
+    return true
+  }
+  if (option.type === 'enum') {
+    const allowed = target.values ?? []
+    return (option.values ?? []).every(value => allowed.includes(value))
+  }
+  if (option.type === 'string') {
+    const targetMax = target.maxLength ?? 4096
+    if ((option.maxLength ?? 4096) > targetMax) return false
+    if (option.default !== undefined && (typeof option.default !== 'string' || option.default.length > targetMax)) return false
+    return true
+  }
+  return true
+}
+// eslint-disable-next-line sonarjs/cognitive-complexity, @typescript-eslint/max-params -- Cross-file target validation keeps declaration, layout and package context explicit.
+function visualValidateOptionTargets(manifest, item, category, effectivePlatforms, options, documents) {
+  const field = category + '.options'
+  if (!documents) visualInvalid(field, 'Option declarations require package documents')
+  for (const option of options) {
+    const optionField = `${field}[${option.index}]`
+    for (const binding of option.bindings) {
+      const bindingField = `${optionField}.bindings`
+      const platformList = [...option.platforms]
+      if (!platformList.length) visualInvalid(bindingField)
+      for (const platform of platformList) {
+        const merged = visualPresetMergedForPlatform(item, platform)
+        const layoutRef = merged.layout
+        if (typeof layoutRef !== 'string') visualInvalid(bindingField, 'Option binding requires a preset layout')
+        const referenceParts = layoutRef.split('/')
+        if (referenceParts.length !== 3 || referenceParts[0] !== manifest.id || referenceParts[1] !== 'layouts' || !localId(referenceParts[2])) visualInvalid(bindingField, 'Option binding requires a same-package layout')
+        const layoutRaw = visualOptionDocument(documents, layoutRef)
+        if (!plain(layoutRaw)) visualInvalid(bindingField, 'Unknown option target layout')
+        let layoutDocument
+        if (isVisualDerivedLayoutDocument(layoutRaw)) {
+          const expanded = expandVisualLayoutDocument(layoutRaw, {reference: layoutRef, manifestPlatforms: manifest.platforms, manifest})
+          if (!expanded.ok) visualInvalid(bindingField, 'Invalid option target layout')
+          layoutDocument = expanded.document
+        } else layoutDocument = layoutRaw
+        try {
+          validateVisualDocument(manifest, 'layouts', layoutDocument, {documents})
+        } catch {
+          visualInvalid(bindingField, 'Invalid option target layout')
+        }
+        const surface = layoutDocument.surface
+        if (binding.target !== `layout:${String(surface)}`) visualInvalid(bindingField, 'Option binding target does not match layout surface')
+        const index = visualOptionIndexLayout(layoutDocument)
+        if (binding.type === 'component' || binding.type === 'effect') {
+          if (binding.contributionRef === layoutRef || !binding.contributionRef.startsWith(manifest.id + '/')) visualInvalid(bindingField, 'Option binding must target a same-package contribution')
+          const matches = []
+          for (const component of index.components) if (component.path === binding.instancePath && component.ref === binding.contributionRef) matches.push(binding.contributionRef)
+          for (const region of index.regions) {
+            if (region.path === binding.instancePath && merged.bindings[region.id] === binding.contributionRef) matches.push(binding.contributionRef)
+          }
+          if (matches.length !== 1) visualInvalid(bindingField, 'Unknown or ambiguous option binding instance')
+          const expectedCategory = binding.type === 'component' ? 'widgets' : 'effects'
+          const refParts = binding.contributionRef.split('/')
+          if (refParts.length !== 3 || refParts[0] !== manifest.id || refParts[1] !== expectedCategory) visualInvalid(bindingField, 'Option binding contribution category mismatch')
+          const targetDoc = visualOptionDocument(documents, binding.contributionRef)
+          if (!plain(targetDoc)) visualInvalid(bindingField, 'Unknown option target contribution document')
+          let params
+          try {
+            params = visualParams(targetDoc.params, expectedCategory + '.params')
+          } catch {
+            visualInvalid(bindingField, 'Invalid option target contribution document')
+          }
+          const targetParam = params.get(binding.param)
+          if (!targetParam) visualInvalid(bindingField, 'Unknown option target parameter')
+          if (!visualOptionParamMatches(option, targetParam)) visualInvalid(bindingField, 'Option declaration mismatch with target parameter')
+        } else if (binding.type === 'style') {
+          if (binding.contributionRef !== layoutRef) visualInvalid(bindingField, 'Style binding must target the preset layout')
+          if (!index.nodesByPath.has(binding.instancePath)) visualInvalid(bindingField, 'Unknown option style instance path')
+        } else {
+          if (binding.contributionRef !== layoutRef) visualInvalid(bindingField, 'Region binding must target the preset layout')
+          const regions = index.regions.filter(region => region.path === binding.instancePath && region.id === binding.region)
+          if (regions.length !== 1) visualInvalid(bindingField, 'Unknown option region target')
+          const node = regions[0].node
+          if (node.optional !== true || node.requiredAction !== undefined || node.hidden === true) visualInvalid(bindingField, 'Option region target must be an optional visible region without required action')
+        }
+      }
+    }
+  }
+}
+// eslint-disable-next-line sonarjs/cognitive-complexity, @typescript-eslint/max-params -- Option graph, duplicate write and cross-file checks stay in one bounded pass.
+function visualValidateOptions(manifest, item, category, effectivePlatforms, documents) {
+  if (item.options === undefined) return
+  const field = category + '.options'
+  const list = visualArray(item.options, field, {min: 1, max: visualOptionSpec.limits.options})
+  const options = list.map((entry, index) => visualOptionDeclarationInfo(entry, `${field}[${index}]`, manifest, effectivePlatforms, index))
+  const ids = new Set()
+  for (const option of options) {
+    if (ids.has(option.id)) visualInvalid(`${field}[${option.index}].id`, 'Duplicate option id')
+    ids.add(option.id)
+  }
+  const byId = new Map(options.map(option => [option.id, option]))
+  for (const option of options) {
+    if (!option.when) continue
+    const target = byId.get(option.when.option)
+    if (!target || target.id === option.id) visualInvalid(`${field}[${option.index}].when.option`, 'Unknown or cyclic option condition')
+    if (!visualOptionAccepts(target, option.when.equals)) visualInvalid(`${field}[${option.index}].when.equals`, 'Option condition value type or range mismatch')
+  }
+  const state = new Map()
+  const visit = id => {
+    const current = state.get(id)
+    if (current === 1) visualInvalid(field + '.when', 'Option condition cycle')
+    if (current === 2) return
+    const option = byId.get(id)
+    if (!option) return
+    state.set(id, 1)
+    if (option.when) visit(option.when.option)
+    state.set(id, 2)
+  }
+  for (const option of options) visit(option.id)
+  const writes = new Map()
+  for (const option of options) {
+    for (const binding of option.bindings) {
+      const key = visualOptionWriteKey(binding)
+      const owner = writes.get(key)
+      if (owner) visualInvalid(`${field}[${option.index}].bindings`, 'Duplicate option binding target')
+      writes.set(key, option.id)
+    }
+  }
+  visualValidateOptionTargets(manifest, item, category, effectivePlatforms, options, documents)
 }
 function visualValidateCategory(context) {
   if (context.category === 'effects') visualValidateEffects(context)
@@ -3639,7 +4103,52 @@ export function visualVersionAtLeast(version, minimum) {
   return left[0] > right[0] || (left[0] === right[0] && (left[1] > right[1] || (left[1] === right[1] && left[2] >= right[2])))
 }
 export function visualDocumentMinimumApp(category, document) {
+  if (category === 'presets' && plain(document) && own(document, 'options')) return VISUAL_OPTIONS_MIN_APP
   return category === 'layouts' && (isVisualDerivedLayoutDocument(document) || (plain(document) && own(document, 'presentation'))) ? VISUAL_LAYOUT_DERIVATION_MIN_APP : VISUAL_MIN_APP
+}
+/** Parse and normalize a validated preset's option declarations in display order. */
+export function parseVisualPresetOptions(document) {
+  if (!plain(document) || !Array.isArray(document.options)) return Object.freeze([])
+  const manifest = {id: 'local.option', platforms: [...visualPlatformsAll]}
+  const parsed = document.options.map((entry, index) => visualOptionDeclarationInfo(entry, 'options[' + index + ']', manifest, visualPlatformsAll, index, true))
+  const ids = new Set()
+  for (const option of parsed) {
+    if (ids.has(option.id)) visualInvalid('options', 'Duplicate option id')
+    ids.add(option.id)
+  }
+  const sorted = [...parsed].sort((left, right) => {
+    const leftGroup = left.group ?? ''
+    const rightGroup = right.group ?? ''
+    return compareText(leftGroup, rightGroup) || (left.order ?? 0) - (right.order ?? 0) || compareText(left.id, right.id)
+  })
+  return Object.freeze(
+    sorted.map(option =>
+      Object.freeze({
+        id: option.id,
+        type: option.type,
+        label: option.label,
+        ...(option.default !== undefined ? {default: option.default} : {}),
+        ...(option.min !== undefined ? {min: option.min} : {}),
+        ...(option.max !== undefined ? {max: option.max} : {}),
+        ...(option.step !== undefined ? {step: option.step} : {}),
+        ...(option.unit !== undefined ? {unit: option.unit} : {}),
+        ...(option.values ? {values: option.values} : {}),
+        ...(option.valueLabels ? {valueLabels: option.valueLabels} : {}),
+        ...(option.maxLength !== undefined ? {maxLength: option.maxLength} : {}),
+        ...(option.group !== undefined ? {group: option.group} : {}),
+        ...(option.order !== undefined ? {order: option.order} : {}),
+        ...(option.advanced !== undefined ? {advanced: option.advanced} : {}),
+        ...(option.platforms !== undefined ? {platforms: option.platforms} : {}),
+        ...(option.when ? {when: option.when} : {}),
+        bindings: option.bindings
+      })
+    )
+  )
+}
+function compareText(left, right) {
+  if (left < right) return -1
+  if (left > right) return 1
+  return 0
 }
 function deepFreezeContract(value) {
   if (Array.isArray(value)) {
@@ -4051,8 +4560,8 @@ export function expandVisualLayoutDocument(document, options = {}) {
   if (postCapabilities) return derivationFailure(postCapabilities, 'layout.capabilities')
   return {ok: true, document: expandedRaw, base: base.value, derived: true}
 }
-// eslint-disable-next-line sonarjs/cognitive-complexity -- Derived layout pre-validation adds one ordered branch before the existing closed document checks.
-export function validateVisualDocument(manifest, category, document) {
+// eslint-disable-next-line sonarjs/cognitive-complexity, @typescript-eslint/max-params -- Derived layout pre-validation and optional package document context add checked branches to the closed document validator.
+export function validateVisualDocument(manifest, category, document, validation = {}) {
   if (!visualCategorySet.has(category)) visualInvalid('category')
   if (!plain(document)) visualInvalid(category)
   let serialized
@@ -4069,10 +4578,13 @@ export function validateVisualDocument(manifest, category, document) {
     }
     const expanded = expandVisualLayoutDocument(document, {manifestPlatforms: manifest.platforms, manifest})
     if (!expanded.ok) visualInvalid(expanded.field ?? category, 'Invalid derived visual layout: ' + expanded.reason)
-    validateVisualDocument(manifest, 'layouts', expanded.document)
+    validateVisualDocument(manifest, 'layouts', expanded.document, validation)
     return document
   }
   const item = visualRecord(raw, category, visualDocumentFields[category])
+  if (category === 'presets' && own(item, 'options') && manifest.minAppVersion !== undefined && !visualVersionAtLeast(manifest.minAppVersion, VISUAL_OPTIONS_MIN_APP)) {
+    visualInvalid('minAppVersion', 'Visual preset options require app ' + VISUAL_OPTIONS_MIN_APP)
+  }
   if (item.schema !== VISUAL.schema) visualInvalid(category + '.schema')
   const effectivePlatforms = visualPlatforms(manifest, item.platforms, category + '.platforms')
   if (!effectivePlatforms.length) visualInvalid(category + '.platforms')
@@ -4084,7 +4596,7 @@ export function validateVisualDocument(manifest, category, document) {
   const declaresCapabilities = item.capabilities !== undefined
   if (declaresCapabilities) visualCapabilities(item.capabilities, category + '.capabilities', {platforms: effectivePlatforms, declared: declaredCapabilities})
   const requiredCapabilities = new Set()
-  visualValidateCategory({manifest, category, item, platforms: effectivePlatforms, required: requiredCapabilities})
+  visualValidateCategory({manifest, category, item, platforms: effectivePlatforms, required: requiredCapabilities, ...(validation.documents ? {documents: validation.documents} : {})})
   visualValidateRequiredCapabilities(requiredCapabilities, effectivePlatforms, category + '.capabilities')
   if (declaresCapabilities) visualRequireCapabilities(declaredCapabilities, requiredCapabilities, category + '.capabilities')
   return document

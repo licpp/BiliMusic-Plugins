@@ -144,14 +144,20 @@ function verifyFiles(files) {
     validateIconThemeDocument(JSON.parse(new TextDecoder('utf-8', {fatal: true, ignoreBOM: true}).decode(source)), source.length)
   }
   const visual = new Map()
+  const visualDocuments = new Map()
   for (const category of VISUAL_CATEGORIES) {
-    const documents = new Map()
+    const categoryDocuments = new Map()
     for (const item of manifest.contributes?.[category] ?? []) {
       const document = parseVisualDocument(item.entry, files.get(item.entry))
-      validateVisualDocument(manifest, category, document)
-      documents.set(item.id, document)
+      visualDocuments.set(`${manifest.id}/${category}/${item.id}`, document)
+      categoryDocuments.set(item.id, document)
     }
-    visual.set(category, documents)
+    visual.set(category, categoryDocuments)
+  }
+  // Preset option bindings are validated against real same-package documents,
+  // so collect every visual document before running the closed contract checks.
+  for (const category of VISUAL_CATEGORIES) {
+    for (const document of visual.get(category).values()) validateVisualDocument(manifest, category, document, {documents: visualDocuments})
   }
   validateVisualExpansion(manifest, visual)
   return manifest

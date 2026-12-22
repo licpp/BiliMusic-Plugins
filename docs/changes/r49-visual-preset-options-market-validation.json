@@ -1,0 +1,6 @@
+{
+  "kind": "internal",
+  "summary": "插件市场同步 R49 预设可调选项校验、投稿规则、版本门槛与共享正反样本。",
+  "platforms": ["all"],
+  "detail": "依主仓生成器离线同步 R49 视觉契约、权限/限额副本与同一份 protocols.json，并原样复制 tests/fixtures/m13-parity.json 到 scripts/tests/m13-parity.json；contracts.meta.json 记录基线 8b1ea4a17894aaaf8937554ba1bbe3e8e8b14ff6 完整 SHA、源 SDK 与副本 sha256。归档校验先收集同包布局、组件、特效与预设文档，再以跨文件上下文校验预设 options 的公开目标、类型/范围、条件环、受控样式与可选区绑定，拒绝未知字段/目标、原型污染、重复写冲突、跨包不可验证绑定和任意 CSS；出现 options 时清单与版本记录 minAppVersion 须不低于 0.6.4，无 options 的旧预设保持 0.6.0/0.6.3 兼容。真实归档与选包样本覆盖正反旧一致：0.6.3 继续选择旧预设版本，0.6.4 才选择选项版本，options-only 在 0.6.3 标记不兼容；声明式视觉投稿仍进入 L1 人工复核。保留旧包、原有 m12-parity.json、投稿保护规则与插件索引，不修改发布；0.6.4 客户端正式发布前不实际接收新选项格式投稿。"
+}
