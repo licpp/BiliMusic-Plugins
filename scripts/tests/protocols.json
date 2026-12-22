@@ -98,6 +98,10 @@
       ],
       "children": false
     },
+    "Progress": {
+      "events": [],
+      "children": false
+    },
     "Divider": {
       "events": [],
       "children": false
@@ -370,6 +374,45 @@
           "parent": 0,
           "node": 3,
           "index": 2
+        },
+        {
+          "kind": "create",
+          "node": 7,
+          "value": {
+            "component": "Progress",
+            "props": {
+              "state": "determinate",
+              "completed": 3,
+              "total": 10,
+              "label": "匹配进度",
+              "message": "已完成 3 / 10"
+            }
+          }
+        },
+        {
+          "kind": "insert",
+          "parent": 0,
+          "node": 7,
+          "index": 3
+        },
+        {
+          "kind": "create",
+          "node": 8,
+          "value": {
+            "component": "Status",
+            "props": {
+              "state": "error",
+              "message": "匹配失败",
+              "busy": false,
+              "role": "alert"
+            }
+          }
+        },
+        {
+          "kind": "insert",
+          "parent": 0,
+          "node": 8,
+          "index": 4
         }
       ]
     },
@@ -3785,6 +3828,7 @@
       "options": {
         "schema": 1,
         "minimumApp": "0.6.4",
+        "stepTolerance": 1e-9,
         "limits": {
           "options": 64,
           "bindings": 16,
@@ -3868,6 +3912,312 @@
           "white-space": "enum",
           "width": "number",
           "z-index": "number"
+        },
+        "styleEnumRules": {
+          "align-items": {
+            "kind": "values",
+            "values": [
+              "normal",
+              "stretch",
+              "center",
+              "start",
+              "end",
+              "flex-start",
+              "flex-end",
+              "baseline",
+              "self-start",
+              "self-end",
+              "safe center",
+              "unsafe center",
+              "safe start",
+              "unsafe start",
+              "safe end",
+              "unsafe end",
+              "safe flex-start",
+              "unsafe flex-start",
+              "safe flex-end",
+              "unsafe flex-end",
+              "safe self-start",
+              "unsafe self-start",
+              "safe self-end",
+              "unsafe self-end"
+            ]
+          },
+          "align-self": {
+            "kind": "values",
+            "values": [
+              "auto",
+              "normal",
+              "stretch",
+              "center",
+              "start",
+              "end",
+              "flex-start",
+              "flex-end",
+              "baseline",
+              "self-start",
+              "self-end",
+              "safe center",
+              "unsafe center",
+              "safe start",
+              "unsafe start",
+              "safe end",
+              "unsafe end",
+              "safe flex-start",
+              "unsafe flex-start",
+              "safe flex-end",
+              "unsafe flex-end",
+              "safe self-start",
+              "unsafe self-start",
+              "safe self-end",
+              "unsafe self-end"
+            ]
+          },
+          "display": {
+            "kind": "values",
+            "values": [
+              "none",
+              "block",
+              "inline",
+              "inline-block",
+              "flex",
+              "inline-flex",
+              "grid",
+              "inline-grid",
+              "contents",
+              "flow-root",
+              "list-item",
+              "table",
+              "inline-table",
+              "table-row",
+              "table-cell",
+              "table-column",
+              "table-row-group",
+              "table-header-group",
+              "table-footer-group",
+              "table-caption"
+            ]
+          },
+          "filter": {
+            "kind": "values",
+            "values": [
+              "none"
+            ]
+          },
+          "flex-direction": {
+            "kind": "values",
+            "values": [
+              "row",
+              "row-reverse",
+              "column",
+              "column-reverse"
+            ]
+          },
+          "flex-wrap": {
+            "kind": "values",
+            "values": [
+              "nowrap",
+              "wrap",
+              "wrap-reverse"
+            ]
+          },
+          "font-family": {
+            "kind": "values",
+            "values": [
+              "system-ui",
+              "sans-serif",
+              "serif",
+              "monospace",
+              "cursive",
+              "fantasy",
+              "ui-serif",
+              "ui-sans-serif",
+              "ui-monospace",
+              "ui-rounded"
+            ]
+          },
+          "grid-column": {
+            "kind": "values",
+            "values": [
+              "auto"
+            ]
+          },
+          "grid-row": {
+            "kind": "values",
+            "values": [
+              "auto"
+            ]
+          },
+          "grid-template-columns": {
+            "kind": "values",
+            "values": [
+              "none"
+            ]
+          },
+          "isolation": {
+            "kind": "values",
+            "values": [
+              "auto",
+              "isolate"
+            ]
+          },
+          "justify-content": {
+            "kind": "values",
+            "values": [
+              "normal",
+              "flex-start",
+              "flex-end",
+              "center",
+              "space-between",
+              "space-around",
+              "space-evenly",
+              "start",
+              "end",
+              "stretch",
+              "left",
+              "right",
+              "safe center",
+              "unsafe center",
+              "safe start",
+              "unsafe start",
+              "safe end",
+              "unsafe end",
+              "safe flex-start",
+              "unsafe flex-start",
+              "safe flex-end",
+              "unsafe flex-end"
+            ]
+          },
+          "mask-image": {
+            "kind": "values",
+            "values": [
+              "none"
+            ]
+          },
+          "object-fit": {
+            "kind": "values",
+            "values": [
+              "contain",
+              "cover",
+              "fill",
+              "none",
+              "scale-down"
+            ]
+          },
+          "overflow": {
+            "kind": "values",
+            "values": [
+              "visible",
+              "hidden",
+              "clip",
+              "scroll",
+              "auto"
+            ]
+          },
+          "place-items": {
+            "kind": "values",
+            "values": [
+              "normal",
+              "stretch",
+              "center",
+              "start",
+              "end",
+              "flex-start",
+              "flex-end",
+              "baseline",
+              "self-start",
+              "self-end",
+              "left",
+              "right",
+              "safe center",
+              "unsafe center",
+              "safe start",
+              "unsafe start",
+              "safe end",
+              "unsafe end",
+              "safe flex-start",
+              "unsafe flex-start",
+              "safe flex-end",
+              "unsafe flex-end",
+              "safe self-start",
+              "unsafe self-start",
+              "safe self-end",
+              "unsafe self-end",
+              "safe left",
+              "unsafe left",
+              "safe right",
+              "unsafe right"
+            ]
+          },
+          "pointer-events": {
+            "kind": "values",
+            "values": [
+              "auto",
+              "none"
+            ]
+          },
+          "position": {
+            "kind": "values",
+            "values": [
+              "static",
+              "relative",
+              "absolute"
+            ]
+          },
+          "text-align": {
+            "kind": "values",
+            "values": [
+              "start",
+              "end",
+              "left",
+              "right",
+              "center",
+              "justify",
+              "match-parent"
+            ]
+          },
+          "text-overflow": {
+            "kind": "values",
+            "values": [
+              "clip",
+              "ellipsis"
+            ]
+          },
+          "text-wrap": {
+            "kind": "values",
+            "values": [
+              "wrap",
+              "nowrap",
+              "balance",
+              "pretty",
+              "stable"
+            ]
+          },
+          "transform": {
+            "kind": "values",
+            "values": [
+              "none"
+            ]
+          },
+          "visibility": {
+            "kind": "values",
+            "values": [
+              "visible",
+              "hidden",
+              "collapse"
+            ]
+          },
+          "white-space": {
+            "kind": "values",
+            "values": [
+              "normal",
+              "nowrap",
+              "pre",
+              "pre-wrap",
+              "pre-line",
+              "break-spaces"
+            ]
+          }
         }
       },
       "sensitiveTokens": [
@@ -25667,7 +26017,7 @@
   "manifestCases": [
     {"id":"legacy","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.5.2","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open"}],"contributes":{"views":[{"id":"classic","title":"Simple","presentation":"page","entry":"views/home.html"}]}},"error":null},
     {"id":"standard","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.6.0","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open","scope":{"renderers":["standard"]}},{"name":"views.contribute"}],"contributes":{"views":[{"id":"songs","title":"Songs","presentation":"page","renderer":"standard","registration":"home","uiEntry":"code/ui.js","components":["TrackList","Button"],"skeleton":"list"}]}},"error":null},
-    {"id":"standard-primitives","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.6.0","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open","scope":{"renderers":["standard"]}},{"name":"views.contribute"}],"contributes":{"views":[{"id":"songs","title":"Songs","presentation":"page","renderer":"standard","registration":"home","uiEntry":"code/ui.js","components":["Stack","Grid","Text","Divider","Surface","Notice","Badge","Icon"],"skeleton":"list"}]}},"error":null},
+    {"id":"standard-primitives","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.6.0","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open","scope":{"renderers":["standard"]}},{"name":"views.contribute"}],"contributes":{"views":[{"id":"songs","title":"Songs","presentation":"page","renderer":"standard","registration":"home","uiEntry":"code/ui.js","components":["Stack","Grid","Text","Divider","Surface","Notice","Badge","Icon","Status","Progress"],"skeleton":"list"}]}},"error":null},
     {"id":"standard-overlay","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.6.0","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open","scope":{"renderers":["standard"]}},{"name":"views.contribute"}],"contributes":{"views":[{"id":"songs","title":"Songs","presentation":"page","renderer":"standard","registration":"home","uiEntry":"code/ui.js","components":["Stack","Text","Button","Input","Dialog","DialogFooter"],"skeleton":"list"}]}},"error":null},
     {"id":"mixed","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.6.0","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open","scope":{"renderers":["standard","webview"]}}],"minWebView":{"ios":"616.1"},"contributes":{"views":[{"id":"songs","title":"Songs","presentation":"page","renderer":"standard","registration":"home","uiEntry":"code/ui.js","components":["TrackList","Button"],"skeleton":"list","fallback":"classic"},{"id":"classic","title":"Simple","presentation":"page","entry":"views/home.html"}]}},"error":null},
     {"id":"content","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.6.0","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open","scope":{"renderers":["standard"]}},{"name":"views.contribute"},{"name":"extensions.provide","scope":{"contracts":["bilimusic.content.browse"]}}],"contributes":{"views":[{"id":"songs","title":"Songs","presentation":"page","renderer":"standard","registration":"home","uiEntry":"code/ui.js","components":["TrackList","Button"],"skeleton":"list"}],"providers":[{"id":"songs","contract":"bilimusic.content.browse","title":"Songs","version":1}]}},"error":null},
@@ -25699,7 +26049,7 @@
     {"id":"missing-icon","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.6.0","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open","scope":{"renderers":["standard"]}},{"name":"views.contribute"}],"contributes":{"views":[{"id":"songs","title":"Songs","presentation":"page","renderer":"standard","registration":"home","uiEntry":"code/ui.js","components":["TrackList","Button"],"skeleton":"list"}],"slots":[{"id":"chart","title":"Charts","placement":"explore.cards","template":"card","icon":{"kind":"plugin","id":"chart"}}]}},"error":"invalid_argument"},
     {"id":"foreign-icon","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.6.0","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open","scope":{"renderers":["standard"]}},{"name":"views.contribute"}],"contributes":{"views":[{"id":"songs","title":"Songs","presentation":"page","renderer":"standard","registration":"home","uiEntry":"code/ui.js","components":["TrackList","Button"],"skeleton":"list"}],"icons":[{"id":"chart","entry":"icons/list.json","name":"bars"}],"slots":[{"id":"chart","title":"Charts","placement":"explore.cards","template":"card","icon":{"kind":"plugin","id":"chart","plugin":"other.plugin"}}]}},"error":"invalid_argument"},
     {"id":"duplicate-icon","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.6.0","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open","scope":{"renderers":["standard"]}},{"name":"views.contribute"}],"contributes":{"views":[{"id":"songs","title":"Songs","presentation":"page","renderer":"standard","registration":"home","uiEntry":"code/ui.js","components":["TrackList","Button"],"skeleton":"list"}],"icons":[{"id":"chart","entry":"icons/list.json","name":"bars"},{"id":"chart","entry":"icons/list.json","name":"bars"}]}},"error":"invalid_argument"},
-    {"id":"oversized-components","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.6.0","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open","scope":{"renderers":["standard"]}},{"name":"views.contribute"}],"contributes":{"views":[{"id":"songs","title":"Songs","presentation":"page","renderer":"standard","registration":"home","uiEntry":"code/ui.js","components":["Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid"],"skeleton":"list"}]}},"error":"invalid_argument"},
+    {"id":"oversized-components","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.6.0","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open","scope":{"renderers":["standard"]}},{"name":"views.contribute"}],"contributes":{"views":[{"id":"songs","title":"Songs","presentation":"page","renderer":"standard","registration":"home","uiEntry":"code/ui.js","components":["Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid","Grid"],"skeleton":"list"}]}},"error":"invalid_argument"},
     {"id":"missing-ui-entry","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.6.0","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open","scope":{"renderers":["standard"]}},{"name":"views.contribute"}],"contributes":{"views":[{"id":"songs","title":"Songs","presentation":"page","renderer":"standard","registration":"home","uiEntry":"code/missing.js","components":["TrackList","Button"],"skeleton":"list"}]}},"error":"missing_resource"},
     {"id":"missing-vector","manifest":{"format":"bmplugin/1","id":"fixture.music","version":"1.0.0","hostApiVersion":2,"minAppVersion":"0.6.0","entry":"code/main.js","platforms":["ios"],"permissions":[{"name":"views.open","scope":{"renderers":["standard"]}},{"name":"views.contribute"}],"contributes":{"views":[{"id":"songs","title":"Songs","presentation":"page","renderer":"standard","registration":"home","uiEntry":"code/ui.js","components":["TrackList","Button"],"skeleton":"list"}],"icons":[{"id":"chart","entry":"icons/list.json","name":"absent"}]}},"error":"missing_resource"}
   ]

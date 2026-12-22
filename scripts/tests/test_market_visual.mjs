@@ -255,7 +255,12 @@ function optionsRelease(caseId, {version = '1.0.0', minAppVersion} = {}) {
 }
 
 test('R49 preset option submissions require 0.6.4 while legacy presets remain reviewable', async t => {
-  for (const caseId of ['options-valid-and-basic-all-types', 'legacy-preset-without-options-valid-min-0-6-3']) {
+  for (const caseId of [
+    'options-valid-and-basic-all-types',
+    'options-valid-narrow-float-grid',
+    'legacy-preset-without-options-valid-min-0-6-3',
+    'legacy-layout-presentation-static-style-valid'
+  ]) {
     const candidate = optionsRelease(caseId)
     const data = await submissionFixture(t)
     await data.setPlugin([candidate.metadata])
@@ -272,6 +277,32 @@ test('R49 preset option submissions require 0.6.4 while legacy presets remain re
   const failed = await data.scan(downgraded)
   assert.match(failed.failures.join(), /Invalid Release archive or manifest/)
   assert.equal(failed.auto_merge_eligible, false)
+})
+
+test('R49 invalid option archives stay blocked before review without adding a review exception', async t => {
+  for (const caseId of [
+    'options-rejected-number-default-off-step',
+    'options-rejected-condition-off-step',
+    'options-rejected-number-missing-min-bound',
+    'options-rejected-number-missing-max-bound',
+    'options-rejected-target-grid-step-misaligned',
+    'options-rejected-target-grid-origin-misaligned',
+    'options-rejected-target-step-missing-on-option',
+    'options-rejected-style-surface-nested',
+    'options-rejected-style-enum-invalid-align-items',
+    'options-rejected-style-enum-invalid-place-items-modifier',
+    'options-rejected-style-enum-invalid-place-items-combo',
+    'options-rejected-style-enum-invalid-transform-args',
+    'options-rejected-style-enum-invalid-mask-image-args',
+    'options-rejected-style-enum-invalid-grid-template-columns-mixed'
+  ]) {
+    const candidate = optionsRelease(caseId)
+    const data = await submissionFixture(t)
+    await data.setPlugin([candidate.metadata])
+    const result = await data.scan(candidate)
+    assert.match(result.failures.join(), /Invalid Release archive or manifest/, caseId)
+    assert.equal(result.auto_merge_eligible, false, caseId)
+  }
 })
 
 test('derived built-in layout submissions require 0.6.3 while legacy visual releases stay compatible', async t => {

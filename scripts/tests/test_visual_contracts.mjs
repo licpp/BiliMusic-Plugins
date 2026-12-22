@@ -54,6 +54,26 @@ test('generated visual contract metadata is the shared sample and advertises no 
   assert.equal(VISUAL.options.styleKinds.color, 'color')
   assert.equal(VISUAL.options.styleKinds.opacity, 'number')
   assert.equal(VISUAL.options.styleKinds.display, 'enum')
+  assert.equal(VISUAL.options.stepTolerance, 1e-9)
+  const enumProperties = Object.entries(VISUAL.options.styleKinds)
+    .filter(([, kind]) => kind === 'enum')
+    .map(([property]) => property)
+  assert.ok(enumProperties.length > 0)
+  for (const property of enumProperties) assert.ok(VISUAL.options.styleEnumRules?.[property], property)
+  for (const property of enumProperties) {
+    const rule = VISUAL.options.styleEnumRules[property]
+    assert.equal(rule.kind, 'values', property)
+    assert.deepEqual(Object.keys(rule).sort(), ['kind', 'values'], property)
+    assert.ok(rule.values.length > 0, property)
+    assert.equal(new Set(rule.values).size, rule.values.length, property)
+  }
+  assert.deepEqual(VISUAL.options.styleEnumRules.transform, {kind: 'values', values: ['none']})
+  assert.deepEqual(VISUAL.options.styleEnumRules.filter, {kind: 'values', values: ['none']})
+  assert.deepEqual([...VISUAL.options.styleEnumRules['mask-image'].values], ['none'])
+  assert.deepEqual(VISUAL.options.styleEnumRules['grid-column'], {kind: 'values', values: ['auto']})
+  assert.deepEqual(VISUAL.options.styleEnumRules['grid-row'], {kind: 'values', values: ['auto']})
+  assert.deepEqual(VISUAL.options.styleEnumRules['grid-template-columns'], {kind: 'values', values: ['none']})
+  assert.deepEqual(VISUAL.options.styleEnumRules.overflow, {kind: 'values', values: ['visible', 'hidden', 'clip', 'scroll', 'auto']})
   assert.deepEqual(Object.keys(VISUAL.roles), Object.keys(visual.metadata.roles))
   assert.deepEqual(VISUAL.drawing, {backends: ['auto', 'canvas2d', 'pixi', 'three'], layerKinds: ['rect', 'ellipse', 'path', 'bars', 'particles'], limits: {layers: 32, instances: 256, bars: 64}})
   for (const name of ['audio.bands', 'audio.energy', 'audio.peak', 'render.waapi', 'render.canvas2d', 'render.webgl2']) assert.equal(VISUAL.capabilities[name].length, VISUAL.platforms.length, name)
@@ -78,10 +98,10 @@ test('vendored contracts record their source and share the R47 derived-layout ru
     ['scripts/plugins/lib/contract.mjs', 'scripts/tests/protocols.json', 'scripts/tests/m12-parity.json', 'scripts/tests/m13-parity.json']
   )
   const expectedSourceSha256 = {
-    'scripts/plugins/lib/contract.mjs': 'b4211de68ea3d59b36078b72fdf957a76f4ada8dc11e7e22647d4f7ff4b074f5',
-    'scripts/tests/protocols.json': 'f19941865fbe2e46dbee98e1f5ea9555359278b0cf9ce3c73834c7ab772ee8f5',
+    'scripts/plugins/lib/contract.mjs': 'a493e9f12c467709971b7ef9c37e3d5e60e14f59c81daf3037228d467ac82d41',
+    'scripts/tests/protocols.json': '87cb43420b94ec60562d96e4ba7dd26cd7c3bc57bd86bf208f6198f811d1d38e',
     'scripts/tests/m12-parity.json': '93e82de67b2a377998495dfe71bb33ae7e22408f6b2eea2b3e3fe5273c5668bd',
-    'scripts/tests/m13-parity.json': '26b8245c08e54a1e34feff5e51de89bd07fbdbad5cbf6ad52519609ed1d0ba00'
+    'scripts/tests/m13-parity.json': '7d78260eeb00ce186b990401fa223e98ebec7cb819d319fb45c0ad0c44ba93a7'
   }
   for (const item of meta.files) {
     assert.equal(item.sourceSha256, expectedSourceSha256[item.vendored], item.vendored)
@@ -426,4 +446,14 @@ test('layout presentation accepts scoped gradients and rejects selectors and rem
   assert.equal(style('panel', 'linear-gradient(90deg, #fff, #333)').rules.length, 1)
   assert.throws(() => style('body *', 'red'))
   assert.throws(() => style('panel', 'url(https://example.org/image.png)'))
+})
+
+test('legacy layout presentation keeps bounded static style values without option-only enum rules', () => {
+  const style = set => parseLayoutPresentation({rules: [{part: 'node', node: 'root', set}]})
+  assert.equal(style({transform: 'scale(.87)', 'grid-template-columns': '2fr 1fr', 'font-family': 'Georgia'}).rules.length, 1)
+  assert.equal(style({'align-items': 'row'}).rules.length, 1)
+  assert.equal(style({display: 'blocky'}).rules.length, 1)
+  assert.equal(style({overflow: 'visible hidden visible'}).rules.length, 1)
+  assert.throws(() => style({background: 'url(https://example.org/image.png)'}))
+  assert.throws(() => style({content: 'x'}))
 })

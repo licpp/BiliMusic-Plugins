@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto'
 import {readFile} from 'node:fs/promises'
 import test from 'node:test'
 import {verifyExecutableManifest} from '../plugins/catalog.mjs'
-import {parseVisualPresetOptions, validateManifest, validateVisualDocument, VISUAL_OPTIONS_MIN_APP, visualDocumentMinimumApp} from '../plugins/lib/contract.mjs'
+import {parseLayoutPresentation, parseVisualPresetOptions, validateManifest, validateVisualDocument, VISUAL, VISUAL_OPTIONS_MIN_APP, visualDocumentMinimumApp} from '../plugins/lib/contract.mjs'
 import {compareVersions, pluginReleases, releaseIncompatibility, selectCompatibleRelease} from '../plugins/schema.mjs'
 
 const fixture = JSON.parse(await readFile(new URL('./m13-parity.json', import.meta.url), 'utf8'))
@@ -99,13 +99,33 @@ function documentsFor(candidate) {
   }
   return documents
 }
+function assertCandidateDocument(candidate) {
+  assert.ok(candidate, 'missing parity case')
+  const documents = documentsFor(candidate)
+  if (candidate.expected.accepted) {
+    assert.equal(validateVisualDocument(candidate.manifest, 'presets', candidate.files['presets/player.json'], {documents}), candidate.files['presets/player.json'], candidate.id)
+  } else {
+    assert.throws(() => validateVisualDocument(candidate.manifest, 'presets', candidate.files['presets/player.json'], {documents}), undefined, candidate.id)
+  }
+}
+function styleOptionPreset(property, value) {
+  const positive = fixture.cases.find(item => item.id === 'options-valid-and-basic-all-types')
+  const documents = documentsFor(positive)
+  const preset = structuredClone(positive.files['presets/player.json'])
+  const option = preset.options.find(item => item.id === 'layout_mode')
+  option.values = [value]
+  option.default = value
+  option.bindings[0].property = property
+  documents.set('parity.options/presets/player', preset)
+  return {preset, documents}
+}
 
 test('R49 shared samples publish the 0.6.4 option gate without weakening legacy presets', () => {
   assert.equal(fixture.schemaVersion, 1)
   assert.equal(VISUAL_OPTIONS_MIN_APP, '0.6.4')
-  assert.equal(fixture.cases.length, 43)
-  assert.equal(fixture.cases.filter(item => item.expected.accepted).length, 2)
-  assert.equal(fixture.cases.filter(item => !item.expected.accepted).length, 41)
+  assert.equal(fixture.cases.length, 59)
+  assert.equal(fixture.cases.filter(item => item.expected.accepted).length, 4)
+  assert.equal(fixture.cases.filter(item => !item.expected.accepted).length, 55)
   assert.equal(fixture.releaseCases.length, 4)
   const positive = fixture.cases.find(item => item.id === 'options-valid-and-basic-all-types')
   const legacy = fixture.cases.find(item => item.id === 'legacy-preset-without-options-valid-min-0-6-3')
@@ -123,21 +143,155 @@ test('R49 shared samples publish the 0.6.4 option gate without weakening legacy 
   const normalized = parseVisualPresetOptions(positive.files['presets/player.json'])
   assert.equal(normalized.length, 9)
   assert.deepEqual(normalized.filter(option => option.group === '外观').map(option => option.id), ['accent', 'ticks', 'glow'])
+  assert.deepEqual(
+    (({min, max, step, default: defaultValue}) => ({min, max, step, defaultValue}))(normalized.find(option => option.id === 'ticks')),
+    {min: 1, max: 48, step: 2, defaultValue: 3}
+  )
+  const layoutMode = normalized.find(option => option.id === 'layout_mode')
+  assert.deepEqual(layoutMode.values, ['center', 'flex-start'])
+  assert.equal(layoutMode.default, 'center')
+  const accent = normalized.find(option => option.id === 'accent')
+  assert.equal(accent.bindings.length, 4)
+  assert.ok(accent.bindings.some(binding => binding.type === 'style' && binding.instancePath === 'root' && binding.part === 'surface' && binding.property === 'color'))
+  assert.deepEqual(normalized.find(option => option.id === 'show_extra').when, {option: 'ticks', equals: 3})
   assert.deepEqual(parseVisualPresetOptions(legacy.files['presets/player.json']), [])
 })
 
-test('R49 real positive, negative and legacy archives agree with market verification', async () => {
+test('R49 numeric option samples enforce nonzero-origin steps, inherited bounds and target grids', async t => {
+  for (const id of [
+    'options-valid-narrow-float-grid',
+    'options-rejected-number-default-off-step',
+    'options-rejected-condition-off-step',
+    'options-rejected-number-missing-min-bound',
+    'options-rejected-number-missing-max-bound',
+    'options-rejected-target-grid-step-misaligned',
+    'options-rejected-target-grid-origin-misaligned',
+    'options-rejected-target-step-missing-on-option'
+  ]) {
+    await t.test(id, () => assertCandidateDocument(fixture.cases.find(item => item.id === id)))
+  }
+})
+
+test('R49 style surface bindings remain scoped to the layout root', async t => {
+  for (const id of ['options-valid-and-basic-all-types', 'options-rejected-style-surface-nested']) {
+    await t.test(id, () => assertCandidateDocument(fixture.cases.find(item => item.id === id)))
+  }
+})
+
+test('R49 style enum property samples match SDK, archive and market acceptance', async t => {
+  for (const id of [
+    'options-rejected-style-enum-invalid-align-items',
+    'options-rejected-style-enum-invalid-place-items-modifier',
+    'options-rejected-style-enum-invalid-place-items-combo',
+    'options-rejected-style-enum-invalid-transform-args',
+    'options-rejected-style-enum-invalid-mask-image-args',
+    'options-rejected-style-enum-invalid-grid-template-columns-mixed'
+  ]) {
+    await t.test(id, () => assertCandidateDocument(fixture.cases.find(item => item.id === id)))
+  }
+})
+
+test('R49 legacy layout presentation keeps bounded static style values without option-only enum rules', () => {
+  const candidate = fixture.cases.find(item => item.id === 'legacy-layout-presentation-static-style-valid')
+  assert.ok(candidate, 'legacy-layout-presentation-static-style-valid')
+  const layout = candidate.files['layouts/player.json']
+  assert.doesNotThrow(() => validateVisualDocument(candidate.manifest, 'layouts', layout))
+  assert.doesNotThrow(() => parseLayoutPresentation(layout.presentation))
+  assert.doesNotThrow(() => parseLayoutPresentation({rules: [{part: 'node', node: 'root', set: {'align-items': 'row'}}]}))
+})
+
+test('R49 option style enum bindings use finite values whitelists for valid and invalid values', () => {
+  const positive = fixture.cases.find(item => item.id === 'options-valid-and-basic-all-types')
+  for (const [property, value] of [
+    ['align-items', 'center'],
+    ['align-items', 'safe center'],
+    ['place-items', 'safe center'],
+    ['transform', 'none'],
+    ['filter', 'none'],
+    ['mask-image', 'none'],
+    ['grid-template-columns', 'none'],
+    ['grid-column', 'auto'],
+    ['grid-row', 'auto'],
+    ['overflow', 'hidden']
+  ]) {
+    const {preset, documents} = styleOptionPreset(property, value)
+    assert.doesNotThrow(() => validateVisualDocument(positive.manifest, 'presets', preset, {documents}), `${property}: ${value}`)
+  }
+  for (const [property, value] of [
+    ['align-items', 'row'],
+    ['place-items', 'safe'],
+    ['place-items', 'safe safe'],
+    ['place-items', 'center row'],
+    ['transform', 'scale(row)'],
+    ['transform', 'scale(.87)'],
+    ['filter', 'blur(2px)'],
+    ['mask-image', 'linear-gradient(row)'],
+    ['grid-template-columns', '1fr none'],
+    ['grid-template-columns', '2fr 1fr'],
+    ['grid-column', '1 / -1'],
+    ['grid-column', '1'],
+    ['grid-row', '1'],
+    ['overflow', 'hidden auto']
+  ]) {
+    const {preset, documents} = styleOptionPreset(property, value)
+    assert.throws(() => validateVisualDocument(positive.manifest, 'presets', preset, {documents}), undefined, `${property}: ${value}`)
+  }
+})
+
+test('R49 every enum style property is a finite values whitelist without extra parsers', () => {
+  const rules = VISUAL.options.styleEnumRules ?? {}
+  const properties = Object.entries(VISUAL.options.styleKinds)
+    .filter(([, kind]) => kind === 'enum')
+    .map(([property]) => property)
+  assert.ok(properties.length > 0)
+  assert.deepEqual(Object.keys(rules).sort(), [...properties].sort())
+  for (const property of properties) {
+    const rule = rules[property]
+    assert.ok(rule, property)
+    assert.equal(rule.kind, 'values', property)
+    assert.deepEqual(Object.keys(rule).sort(), ['kind', 'values'], property)
+    assert.ok(Array.isArray(rule.values), property)
+    assert.ok(rule.values.length > 0, property)
+    assert.equal(new Set(rule.values).size, rule.values.length, property)
+  }
+  assert.deepEqual(rules.transform, {kind: 'values', values: ['none']})
+  assert.deepEqual(rules.filter, {kind: 'values', values: ['none']})
+  assert.deepEqual(rules['mask-image'], {kind: 'values', values: ['none']})
+  assert.deepEqual(rules['grid-column'], {kind: 'values', values: ['auto']})
+  assert.deepEqual(rules['grid-row'], {kind: 'values', values: ['auto']})
+  assert.deepEqual(rules['grid-template-columns'], {kind: 'values', values: ['none']})
+  assert.deepEqual(rules.overflow, {kind: 'values', values: ['visible', 'hidden', 'clip', 'scroll', 'auto']})
+})
+
+test('R49 numeric option runtime checks reject off-grid defaults, conditions and incomplete target bounds', () => {
+  const positive = fixture.cases.find(item => item.id === 'options-valid-and-basic-all-types')
+  const check = mutate => {
+    const files = structuredClone(positive.files)
+    mutate(files['presets/player.json'])
+    const documents = documentsFor({manifest: positive.manifest, files})
+    return () => validateVisualDocument(positive.manifest, 'presets', files['presets/player.json'], {documents})
+  }
+  assert.throws(check(preset => { preset.options.find(option => option.id === 'ticks').default = 2 }))
+  assert.throws(check(preset => { preset.options.find(option => option.id === 'show_extra').when = {option: 'ticks', equals: 2} }))
+  assert.throws(check(preset => { delete preset.options.find(option => option.id === 'ticks').min }))
+  assert.throws(check(preset => { delete preset.options.find(option => option.id === 'ticks').max }))
+  assert.doesNotThrow(check(() => {}))
+})
+
+test('R49 real positive, negative and legacy archives agree with market verification', async t => {
   for (const candidate of fixture.cases) {
-    const bytes = parityArchive(candidate)
-    const release = parityRelease(candidate.manifest, bytes)
-    const plugin = {id: candidate.manifest.id, releases: [release]}
-    if (candidate.expected.accepted) {
-      const archive = await verifyExecutableManifest(bytes, plugin, release)
-      assert.equal(archive.manifest.id, candidate.manifest.id, candidate.id)
-      for (const path of Object.keys(candidate.files)) assert.equal(archive.files.has(path), true, `${candidate.id}: missing ${path}`)
-    } else {
-      await assert.rejects(() => verifyExecutableManifest(bytes, plugin, release), undefined, candidate.id)
-    }
+    await t.test(candidate.id, async () => {
+      const bytes = parityArchive(candidate)
+      const release = parityRelease(candidate.manifest, bytes)
+      const plugin = {id: candidate.manifest.id, releases: [release]}
+      if (candidate.expected.accepted) {
+        const archive = await verifyExecutableManifest(bytes, plugin, release)
+        assert.equal(archive.manifest.id, candidate.manifest.id, candidate.id)
+        for (const path of Object.keys(candidate.files)) assert.equal(archive.files.has(path), true, `${candidate.id}: missing ${path}`)
+      } else {
+        await assert.rejects(() => verifyExecutableManifest(bytes, plugin, release), undefined, candidate.id)
+      }
+    })
   }
 })
 
