@@ -13,6 +13,7 @@ import {
   VISUAL_BUILTIN_LAYOUTS,
   VISUAL_LAYOUT_DERIVATION_MIN_APP,
   VISUAL_MIN_APP,
+  VISUAL_OPTIONS_MIN_APP,
   WINDOW_FEATURES,
   isVisualHostControl,
   permissionsForCall,
@@ -44,6 +45,35 @@ const sample = (name, category, contribution) => {
 test('generated visual contract metadata is the shared sample and advertises no unimplemented runtime protocol', () => {
   assert.deepEqual(visual.metadata, VISUAL)
   assert.equal(VISUAL.schema, 1)
+  assert.equal(VISUAL_OPTIONS_MIN_APP, '0.6.4')
+  assert.equal(VISUAL.options.minimumApp, '0.6.4')
+  assert.deepEqual([...VISUAL.options.targetTypes], ['component', 'effect', 'style', 'region'])
+  assert.deepEqual([...VISUAL.options.tiers], ['basic', 'advanced'])
+  assert.equal(VISUAL.options.limits.options, 64)
+  assert.equal(VISUAL.options.limits.bindings, 16)
+  assert.equal(VISUAL.options.styleKinds.color, 'color')
+  assert.equal(VISUAL.options.styleKinds.opacity, 'number')
+  assert.equal(VISUAL.options.styleKinds.display, 'enum')
+  assert.equal(VISUAL.options.stepTolerance, 1e-9)
+  const enumProperties = Object.entries(VISUAL.options.styleKinds)
+    .filter(([, kind]) => kind === 'enum')
+    .map(([property]) => property)
+  assert.ok(enumProperties.length > 0)
+  for (const property of enumProperties) assert.ok(VISUAL.options.styleEnumRules?.[property], property)
+  for (const property of enumProperties) {
+    const rule = VISUAL.options.styleEnumRules[property]
+    assert.equal(rule.kind, 'values', property)
+    assert.deepEqual(Object.keys(rule).sort(), ['kind', 'values'], property)
+    assert.ok(rule.values.length > 0, property)
+    assert.equal(new Set(rule.values).size, rule.values.length, property)
+  }
+  assert.deepEqual(VISUAL.options.styleEnumRules.transform, {kind: 'values', values: ['none']})
+  assert.deepEqual(VISUAL.options.styleEnumRules.filter, {kind: 'values', values: ['none']})
+  assert.deepEqual([...VISUAL.options.styleEnumRules['mask-image'].values], ['none'])
+  assert.deepEqual(VISUAL.options.styleEnumRules['grid-column'], {kind: 'values', values: ['auto']})
+  assert.deepEqual(VISUAL.options.styleEnumRules['grid-row'], {kind: 'values', values: ['auto']})
+  assert.deepEqual(VISUAL.options.styleEnumRules['grid-template-columns'], {kind: 'values', values: ['none']})
+  assert.deepEqual(VISUAL.options.styleEnumRules.overflow, {kind: 'values', values: ['visible', 'hidden', 'clip', 'scroll', 'auto']})
   assert.deepEqual(Object.keys(VISUAL.roles), Object.keys(visual.metadata.roles))
   assert.deepEqual(VISUAL.drawing, {backends: ['auto', 'canvas2d', 'pixi', 'three'], layerKinds: ['rect', 'ellipse', 'path', 'bars', 'particles'], limits: {layers: 32, instances: 256, bars: 64}})
   for (const name of ['audio.bands', 'audio.energy', 'audio.peak', 'render.waapi', 'render.canvas2d', 'render.webgl2']) assert.equal(VISUAL.capabilities[name].length, VISUAL.platforms.length, name)
@@ -58,18 +88,20 @@ test('generated visual contract metadata is the shared sample and advertises no 
 test('vendored contracts record their source and share the R47 derived-layout rules', async () => {
   const meta = JSON.parse(await readFile(new URL('../plugins/lib/contracts.meta.json', import.meta.url), 'utf8'))
   assert.equal(meta.source, 'https://github.com/licpp/BiliMusic-Desktop')
-  assert.equal(meta.baseCommit, '4e3494dacd838b701d5e22273d83257ca0ad38aa')
+  assert.equal(meta.baseCommit, '8b1ea4a17894aaaf8937554ba1bbe3e8e8b14ff6')
   assert.match(meta.sdkVersion, /^\d+\.\d+\.\d+$/)
   assert.match(meta.generator, /plugins:contracts.*--market/)
   assert.ok(meta.resync.includes('m12-parity.json'))
+  assert.ok(meta.resync.includes('m13-parity.json'))
   assert.deepEqual(
     meta.files.map(item => item.vendored),
-    ['scripts/plugins/lib/contract.mjs', 'scripts/tests/protocols.json', 'scripts/tests/m12-parity.json']
+    ['scripts/plugins/lib/contract.mjs', 'scripts/tests/protocols.json', 'scripts/tests/m12-parity.json', 'scripts/tests/m13-parity.json']
   )
   const expectedSourceSha256 = {
-    'scripts/plugins/lib/contract.mjs': '2e764a27e183808bbd883cf4ca84feb48f36e5a3c4472adf4f4f9d9c6f15a3df',
-    'scripts/tests/protocols.json': '6b6689b16dc8c8147df1da2f89cbb3273f391d32e2d19248d3f94b4d040f58c6',
-    'scripts/tests/m12-parity.json': '93e82de67b2a377998495dfe71bb33ae7e22408f6b2eea2b3e3fe5273c5668bd'
+    'scripts/plugins/lib/contract.mjs': 'ee8907ef95ce238d73b6e583b6155f892197f760cad5b2d8b410c79be046ead8',
+    'scripts/tests/protocols.json': '5327a6357ba57c8d23f3cc5b4d915697fc6edbb1b61aa79c659b08f1bfe03691',
+    'scripts/tests/m12-parity.json': '93e82de67b2a377998495dfe71bb33ae7e22408f6b2eea2b3e3fe5273c5668bd',
+    'scripts/tests/m13-parity.json': 'bd98b22f9a45d86feb9804242ba563a43d61abdc63153eac2fc7a7db1647e839'
   }
   for (const item of meta.files) {
     assert.equal(item.sourceSha256, expectedSourceSha256[item.vendored], item.vendored)
@@ -79,6 +111,7 @@ test('vendored contracts record their source and share the R47 derived-layout ru
   }
   assert.equal(VISUAL_MIN_APP, '0.6.0')
   assert.equal(VISUAL_LAYOUT_DERIVATION_MIN_APP, '0.6.3')
+  assert.equal(VISUAL_OPTIONS_MIN_APP, '0.6.4')
   assert.equal(VISUAL.minimumApp, '0.6.0')
   assert.equal(VISUAL.layoutDerivation.minimumApp, '0.6.3')
   assert.equal(visualVersionAtLeast('0.6.3', '0.6.3'), true)
@@ -413,4 +446,14 @@ test('layout presentation accepts scoped gradients and rejects selectors and rem
   assert.equal(style('panel', 'linear-gradient(90deg, #fff, #333)').rules.length, 1)
   assert.throws(() => style('body *', 'red'))
   assert.throws(() => style('panel', 'url(https://example.org/image.png)'))
+})
+
+test('legacy layout presentation keeps bounded static style values without option-only enum rules', () => {
+  const style = set => parseLayoutPresentation({rules: [{part: 'node', node: 'root', set}]})
+  assert.equal(style({transform: 'scale(.87)', 'grid-template-columns': '2fr 1fr', 'font-family': 'Georgia'}).rules.length, 1)
+  assert.equal(style({'align-items': 'row'}).rules.length, 1)
+  assert.equal(style({display: 'blocky'}).rules.length, 1)
+  assert.equal(style({overflow: 'visible hidden visible'}).rules.length, 1)
+  assert.throws(() => style({background: 'url(https://example.org/image.png)'}))
+  assert.throws(() => style({content: 'x'}))
 })

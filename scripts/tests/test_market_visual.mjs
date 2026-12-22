@@ -12,6 +12,7 @@ import {validatePluginEntry} from '../plugins/schema.mjs'
 
 const fixture = JSON.parse(await readFile(new URL('./protocols.json', import.meta.url), 'utf8'))
 const parity = JSON.parse(await readFile(new URL('./m12-parity.json', import.meta.url), 'utf8'))
+const optionsParity = JSON.parse(await readFile(new URL('./m13-parity.json', import.meta.url), 'utf8'))
 const json = value => JSON.stringify(value, null, 2)
 const allPlatforms = ['macos', 'windows', 'linux', 'ios', 'android', 'car', 'harmony']
 const author = {id: 'community', name: 'Community maintainer', description: 'Community plugins'}
@@ -221,6 +222,86 @@ test('shared R47 release samples match market package selection and keep legacy 
       .map(release => release.version)
       .sort(compareVersions)
     assert.deepEqual(compatible, item.compatibleVersions, item.id)
+  }
+})
+
+function replaceText(value, from, to) {
+  if (typeof value === 'string') return value.split(from).join(to)
+  if (Array.isArray(value)) return value.map(item => replaceText(item, from, to))
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replaceText(item, from, to)]))
+  return value
+}
+function optionsRelease(caseId, {version = '1.0.0', minAppVersion} = {}) {
+  const source = optionsParity.cases.find(item => item.id === caseId)
+  assert.ok(source, caseId)
+  const manifest = replaceText(structuredClone(source.manifest), source.manifest.id, plugin.id)
+  manifest.version = version
+  if (minAppVersion !== undefined) manifest.minAppVersion = minAppVersion
+  const files = replaceText(structuredClone(source.files), source.manifest.id, plugin.id)
+  const bytes = rawZip(Object.fromEntries([['manifest.json', manifest], ...Object.entries(files)]))
+  const metadata = {
+    format: manifest.format,
+    hostApiVersion: manifest.hostApiVersion,
+    version: manifest.version,
+    minAppVersion: manifest.minAppVersion,
+    platforms: manifest.platforms,
+    permissions: manifest.permissions,
+    changelog: ['R49 preset options'],
+    releaseUrl: releaseUrl(version),
+    sha256: createHash('sha256').update(bytes).digest('hex'),
+    size: bytes.length
+  }
+  return {bytes, metadata, manifest, files}
+}
+
+test('R49 preset option submissions require 0.6.4 while legacy presets remain reviewable', async t => {
+  for (const caseId of [
+    'options-valid-and-basic-all-types',
+    'options-valid-narrow-float-grid',
+    'legacy-preset-without-options-valid-min-0-6-3',
+    'legacy-layout-presentation-static-style-valid'
+  ]) {
+    const candidate = optionsRelease(caseId)
+    const data = await submissionFixture(t)
+    await data.setPlugin([candidate.metadata])
+    const result = await data.scan(candidate)
+    assert.deepEqual(result.failures, [], caseId)
+    assert.deepEqual(result.warnings, [], caseId)
+    assert.equal(result.risk_level, 'L1', caseId)
+    assert.equal(result.auto_merge_eligible, false, caseId)
+    assert.ok(result.reasons.includes('视觉贡献需要维护者审核'), caseId)
+  }
+  const downgraded = optionsRelease('options-valid-and-basic-all-types', {minAppVersion: '0.6.3'})
+  const data = await submissionFixture(t)
+  await data.setPlugin([downgraded.metadata])
+  const failed = await data.scan(downgraded)
+  assert.match(failed.failures.join(), /Invalid Release archive or manifest/)
+  assert.equal(failed.auto_merge_eligible, false)
+})
+
+test('R49 invalid option archives stay blocked before review without adding a review exception', async t => {
+  for (const caseId of [
+    'options-rejected-number-default-off-step',
+    'options-rejected-condition-off-step',
+    'options-rejected-number-missing-min-bound',
+    'options-rejected-number-missing-max-bound',
+    'options-rejected-target-grid-step-misaligned',
+    'options-rejected-target-grid-origin-misaligned',
+    'options-rejected-target-step-missing-on-option',
+    'options-rejected-style-surface-nested',
+    'options-rejected-style-enum-invalid-align-items',
+    'options-rejected-style-enum-invalid-place-items-modifier',
+    'options-rejected-style-enum-invalid-place-items-combo',
+    'options-rejected-style-enum-invalid-transform-args',
+    'options-rejected-style-enum-invalid-mask-image-args',
+    'options-rejected-style-enum-invalid-grid-template-columns-mixed'
+  ]) {
+    const candidate = optionsRelease(caseId)
+    const data = await submissionFixture(t)
+    await data.setPlugin([candidate.metadata])
+    const result = await data.scan(candidate)
+    assert.match(result.failures.join(), /Invalid Release archive or manifest/, caseId)
+    assert.equal(result.auto_merge_eligible, false, caseId)
   }
 })
 
