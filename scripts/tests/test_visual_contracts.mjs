@@ -98,10 +98,10 @@ test('vendored contracts record their source and share the R47 derived-layout ru
     ['scripts/plugins/lib/contract.mjs', 'scripts/tests/protocols.json', 'scripts/tests/m12-parity.json', 'scripts/tests/m13-parity.json']
   )
   const expectedSourceSha256 = {
-    'scripts/plugins/lib/contract.mjs': 'a493e9f12c467709971b7ef9c37e3d5e60e14f59c81daf3037228d467ac82d41',
-    'scripts/tests/protocols.json': '87cb43420b94ec60562d96e4ba7dd26cd7c3bc57bd86bf208f6198f811d1d38e',
+    'scripts/plugins/lib/contract.mjs': 'ee8907ef95ce238d73b6e583b6155f892197f760cad5b2d8b410c79be046ead8',
+    'scripts/tests/protocols.json': '5327a6357ba57c8d23f3cc5b4d915697fc6edbb1b61aa79c659b08f1bfe03691',
     'scripts/tests/m12-parity.json': '93e82de67b2a377998495dfe71bb33ae7e22408f6b2eea2b3e3fe5273c5668bd',
-    'scripts/tests/m13-parity.json': '7d78260eeb00ce186b990401fa223e98ebec7cb819d319fb45c0ad0c44ba93a7'
+    'scripts/tests/m13-parity.json': 'bd98b22f9a45d86feb9804242ba563a43d61abdc63153eac2fc7a7db1647e839'
   }
   for (const item of meta.files) {
     assert.equal(item.sourceSha256, expectedSourceSha256[item.vendored], item.vendored)

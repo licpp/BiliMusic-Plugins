@@ -3913,6 +3913,174 @@
           "width": "number",
           "z-index": "number"
         },
+        "styleNumberRules": {
+          "--part-size": {
+            "min": 0,
+            "units": [
+              "px"
+            ]
+          },
+          "aspect-ratio": {
+            "min": 0,
+            "units": [
+              "none",
+              "ratio"
+            ]
+          },
+          "border-radius": {
+            "min": 0,
+            "units": [
+              "px"
+            ]
+          },
+          "bottom": {
+            "units": [
+              "px"
+            ]
+          },
+          "flex": {
+            "min": 0,
+            "units": [
+              "none",
+              "ratio"
+            ]
+          },
+          "font-size": {
+            "min": 0,
+            "units": [
+              "px"
+            ]
+          },
+          "font-weight": {
+            "max": 1000,
+            "min": 1,
+            "units": [
+              "none"
+            ]
+          },
+          "gap": {
+            "min": 0,
+            "units": [
+              "px"
+            ]
+          },
+          "height": {
+            "min": 0,
+            "units": [
+              "px"
+            ]
+          },
+          "inset": {
+            "units": [
+              "px"
+            ]
+          },
+          "left": {
+            "units": [
+              "px"
+            ]
+          },
+          "letter-spacing": {
+            "units": [
+              "px"
+            ]
+          },
+          "line-height": {
+            "min": 0,
+            "units": [
+              "none",
+              "ratio",
+              "px"
+            ]
+          },
+          "margin": {
+            "units": [
+              "px"
+            ]
+          },
+          "margin-block": {
+            "units": [
+              "px"
+            ]
+          },
+          "margin-top": {
+            "units": [
+              "px"
+            ]
+          },
+          "max-height": {
+            "min": 0,
+            "units": [
+              "px"
+            ]
+          },
+          "max-width": {
+            "min": 0,
+            "units": [
+              "px"
+            ]
+          },
+          "min-height": {
+            "min": 0,
+            "units": [
+              "px"
+            ]
+          },
+          "min-width": {
+            "min": 0,
+            "units": [
+              "px"
+            ]
+          },
+          "opacity": {
+            "max": 1,
+            "min": 0,
+            "units": [
+              "none",
+              "ratio"
+            ]
+          },
+          "padding": {
+            "min": 0,
+            "units": [
+              "px"
+            ]
+          },
+          "padding-inline": {
+            "min": 0,
+            "units": [
+              "px"
+            ]
+          },
+          "padding-right": {
+            "min": 0,
+            "units": [
+              "px"
+            ]
+          },
+          "right": {
+            "units": [
+              "px"
+            ]
+          },
+          "top": {
+            "units": [
+              "px"
+            ]
+          },
+          "width": {
+            "min": 0,
+            "units": [
+              "px"
+            ]
+          },
+          "z-index": {
+            "integer": true,
+            "units": [
+              "none"
+            ]
+          }
+        },
         "styleEnumRules": {
           "align-items": {
             "kind": "values",
@@ -4127,8 +4295,6 @@
               "baseline",
               "self-start",
               "self-end",
-              "left",
-              "right",
               "safe center",
               "unsafe center",
               "safe start",
@@ -4142,11 +4308,7 @@
               "safe self-start",
               "unsafe self-start",
               "safe self-end",
-              "unsafe self-end",
-              "safe left",
-              "unsafe left",
-              "safe right",
-              "unsafe right"
+              "unsafe self-end"
             ]
           },
           "pointer-events": {
@@ -4172,8 +4334,7 @@
               "left",
               "right",
               "center",
-              "justify",
-              "match-parent"
+              "justify"
             ]
           },
           "text-overflow": {

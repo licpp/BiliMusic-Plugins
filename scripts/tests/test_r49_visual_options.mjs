@@ -123,9 +123,9 @@ function styleOptionPreset(property, value) {
 test('R49 shared samples publish the 0.6.4 option gate without weakening legacy presets', () => {
   assert.equal(fixture.schemaVersion, 1)
   assert.equal(VISUAL_OPTIONS_MIN_APP, '0.6.4')
-  assert.equal(fixture.cases.length, 59)
+  assert.equal(fixture.cases.length, 63)
   assert.equal(fixture.cases.filter(item => item.expected.accepted).length, 4)
-  assert.equal(fixture.cases.filter(item => !item.expected.accepted).length, 55)
+  assert.equal(fixture.cases.filter(item => !item.expected.accepted).length, 59)
   assert.equal(fixture.releaseCases.length, 4)
   const positive = fixture.cases.find(item => item.id === 'options-valid-and-basic-all-types')
   const legacy = fixture.cases.find(item => item.id === 'legacy-preset-without-options-valid-min-0-6-3')

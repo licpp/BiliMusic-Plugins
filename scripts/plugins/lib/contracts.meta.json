@@ -9,15 +9,15 @@
       "vendored": "scripts/plugins/lib/contract.mjs",
       "source": "packages/plugin-sdk/contract.mjs",
       "transform": "oxfmt with the host .oxfmtrc.json",
-      "sourceSha256": "a493e9f12c467709971b7ef9c37e3d5e60e14f59c81daf3037228d467ac82d41",
-      "sha256": "c081ad3dde6b8f2e225f9d9715388593ac6a6204364951c90f271cca8b53850c"
+      "sourceSha256": "ee8907ef95ce238d73b6e583b6155f892197f760cad5b2d8b410c79be046ead8",
+      "sha256": "a79ad1496ed46c557fbf4096f52093659ba6ee1ccf1dcccaf8952281adabaf16"
     },
     {
       "vendored": "scripts/tests/protocols.json",
       "source": "tests/fixtures/ui-plugin/protocols.json",
       "transform": "byte-for-byte copy",
-      "sourceSha256": "87cb43420b94ec60562d96e4ba7dd26cd7c3bc57bd86bf208f6198f811d1d38e",
-      "sha256": "87cb43420b94ec60562d96e4ba7dd26cd7c3bc57bd86bf208f6198f811d1d38e"
+      "sourceSha256": "5327a6357ba57c8d23f3cc5b4d915697fc6edbb1b61aa79c659b08f1bfe03691",
+      "sha256": "5327a6357ba57c8d23f3cc5b4d915697fc6edbb1b61aa79c659b08f1bfe03691"
     },
     {
       "vendored": "scripts/tests/m12-parity.json",
@@ -30,8 +30,8 @@
       "vendored": "scripts/tests/m13-parity.json",
       "source": "tests/fixtures/m13-parity.json",
       "transform": "byte-for-byte copy",
-      "sourceSha256": "7d78260eeb00ce186b990401fa223e98ebec7cb819d319fb45c0ad0c44ba93a7",
-      "sha256": "7d78260eeb00ce186b990401fa223e98ebec7cb819d319fb45c0ad0c44ba93a7"
+      "sourceSha256": "bd98b22f9a45d86feb9804242ba563a43d61abdc63153eac2fc7a7db1647e839",
+      "sha256": "bd98b22f9a45d86feb9804242ba563a43d61abdc63153eac2fc7a7db1647e839"
     }
   ]
 }

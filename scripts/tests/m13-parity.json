@@ -22259,6 +22259,1570 @@
       "expected": {
         "accepted": false
       }
+    },
+    {
+      "id": "options-rejected-style-place-items-left",
+      "description": "Reject invalid place-items option domain",
+      "manifest": {
+        "format": "bmplugin/1",
+        "id": "parity.options",
+        "version": "1.0.0",
+        "hostApiVersion": 2,
+        "minAppVersion": "0.6.4",
+        "platforms": ["macos", "windows", "linux", "ios", "android", "car", "harmony"],
+        "entry": null,
+        "permissions": [],
+        "contributes": {
+          "layouts": [
+            {
+              "id": "player",
+              "title": "Parity options layout",
+              "entry": "layouts/player.json"
+            }
+          ],
+          "widgets": [
+            {
+              "id": "dial",
+              "title": "Parity dial",
+              "entry": "widgets/dial.json"
+            }
+          ],
+          "effects": [
+            {
+              "id": "glow",
+              "title": "Parity glow",
+              "entry": "effects/glow.json"
+            }
+          ],
+          "presets": [
+            {
+              "id": "player",
+              "title": "Parity options preset",
+              "entry": "presets/player.json"
+            }
+          ]
+        }
+      },
+      "files": {
+        "layouts/player.json": {
+          "schema": 1,
+          "surface": "player",
+          "platforms": ["macos", "windows", "linux", "ios", "android", "car", "harmony"],
+          "capabilities": ["visual.layout"],
+          "root": {
+            "type": "column",
+            "id": "root",
+            "children": [
+              {
+                "type": "region",
+                "id": "player.accessory",
+                "accept": "widget",
+                "optional": true
+              },
+              {
+                "type": "region",
+                "id": "player.effect",
+                "accept": "widget",
+                "optional": true
+              },
+              {
+                "type": "component",
+                "id": "dial_a",
+                "ref": "parity.options/widgets/dial"
+              },
+              {
+                "type": "component",
+                "id": "dial_b",
+                "ref": "parity.options/widgets/dial"
+              }
+            ]
+          }
+        },
+        "widgets/dial.json": {
+          "schema": 1,
+          "surfaces": ["player"],
+          "accessibleName": "Parity dial",
+          "capabilities": ["visual.widgets", "visual.layout"],
+          "platforms": ["macos", "windows", "linux", "ios", "android", "car", "harmony"],
+          "params": [
+            {
+              "id": "accent",
+              "type": "color",
+              "default": "#112233",
+              "label": "主色"
+            },
+            {
+              "id": "ticks",
+              "type": "number",
+              "min": 0,
+              "max": 48,
+              "step": 1,
+              "unit": "none",
+              "default": 12,
+              "label": "刻度"
+            },
+            {
+              "id": "mode",
+              "type": "enum",
+              "values": ["a", "b"],
+              "default": "a",
+              "label": "模式"
+            },
+            {
+              "id": "caption",
+              "type": "string",
+              "maxLength": 24,
+              "default": "SAMPLE",
+              "label": "短句"
+            },
+            {
+              "id": "show",
+              "type": "boolean",
+              "default": true,
+              "label": "显示"
+            },
+            {
+              "id": "level",
+              "type": "number",
+              "min": 0,
+              "max": 10,
+              "step": 1,
+              "default": 5,
+              "label": "强度"
+            }
+          ],
+          "root": {
+            "type": "column",
+            "children": [
+              {
+                "type": "component",
+                "ref": "host/controls/playPause"
+              }
+            ]
+          }
+        },
+        "effects/glow.json": {
+          "schema": 1,
+          "match": {
+            "role": "player.surface"
+          },
+          "driver": "player.progress",
+          "capabilities": ["player.progress", "visual.keyframes"],
+          "platforms": ["macos", "windows", "linux", "ios", "android", "car", "harmony"],
+          "params": [
+            {
+              "id": "glow",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.05,
+              "unit": "ratio",
+              "default": 0.5,
+              "label": "强度"
+            }
+          ],
+          "tracks": [
+            {
+              "target": "self.content",
+              "property": "opacity",
+              "keys": [
+                [0, 1],
+                [1, 1]
+              ]
+            }
+          ]
+        },
+        "presets/player.json": {
+          "schema": 1,
+          "layout": "parity.options/layouts/player",
+          "bindings": {
+            "player.accessory": "parity.options/widgets/dial",
+            "player.effect": "parity.options/effects/glow"
+          },
+          "params": {
+            "accent": "#112233"
+          },
+          "capabilities": ["visual.presets"],
+          "platforms": ["macos", "windows", "linux", "ios", "android", "car", "harmony"],
+          "options": [
+            {
+              "id": "accent",
+              "type": "color",
+              "label": "强调色",
+              "default": "#4fa3a5",
+              "group": "外观",
+              "order": 10,
+              "bindings": [
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_a",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "accent"
+                },
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_b",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "accent"
+                },
+                {
+                  "type": "style",
+                  "target": "layout:player",
+                  "instancePath": "root",
+                  "contributionRef": "parity.options/layouts/player",
+                  "part": "lyrics.currentText",
+                  "property": "color"
+                },
+                {
+                  "type": "style",
+                  "target": "layout:player",
+                  "instancePath": "root",
+                  "contributionRef": "parity.options/layouts/player",
+                  "part": "surface",
+                  "property": "color"
+                }
+              ]
+            },
+            {
+              "id": "ticks",
+              "type": "number",
+              "label": "刻度",
+              "default": 3,
+              "min": 1,
+              "max": 48,
+              "step": 2,
+              "unit": "none",
+              "group": "外观",
+              "order": 20,
+              "bindings": [
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_a",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "ticks"
+                }
+              ]
+            },
+            {
+              "id": "mode",
+              "type": "enum",
+              "label": "模式",
+              "values": ["a", "b"],
+              "valueLabels": {
+                "a": "甲",
+                "b": "乙"
+              },
+              "default": "a",
+              "advanced": true,
+              "bindings": [
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_b",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "mode"
+                }
+              ]
+            },
+            {
+              "id": "caption",
+              "type": "string",
+              "label": "短句",
+              "maxLength": 24,
+              "default": "SAMPLE",
+              "group": "文本",
+              "order": 30,
+              "when": {
+                "option": "mode",
+                "equals": "a"
+              },
+              "bindings": [
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_a",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "caption"
+                }
+              ]
+            },
+            {
+              "id": "show_extra",
+              "type": "boolean",
+              "label": "显示附件",
+              "default": true,
+              "platforms": ["macos", "windows"],
+              "bindings": [
+                {
+                  "type": "region",
+                  "target": "layout:player",
+                  "instancePath": "root/player.accessory",
+                  "contributionRef": "parity.options/layouts/player",
+                  "region": "player.accessory"
+                }
+              ],
+              "when": {
+                "option": "ticks",
+                "equals": 3
+              }
+            },
+            {
+              "id": "glow",
+              "type": "number",
+              "label": "光晕",
+              "default": 0.5,
+              "min": 0,
+              "max": 1,
+              "step": 0.05,
+              "unit": "ratio",
+              "group": "外观",
+              "order": 40,
+              "bindings": [
+                {
+                  "type": "effect",
+                  "target": "layout:player",
+                  "instancePath": "root/player.effect",
+                  "contributionRef": "parity.options/effects/glow",
+                  "param": "glow"
+                }
+              ]
+            },
+            {
+              "id": "opacity",
+              "type": "number",
+              "label": "透明度",
+              "default": 1,
+              "min": 0,
+              "max": 1,
+              "step": 0.1,
+              "unit": "ratio",
+              "advanced": true,
+              "bindings": [
+                {
+                  "type": "style",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_a",
+                  "contributionRef": "parity.options/layouts/player",
+                  "part": "lyrics.current",
+                  "property": "opacity"
+                }
+              ]
+            },
+            {
+              "id": "layout_mode",
+              "type": "enum",
+              "label": "排列",
+              "values": ["left", "center"],
+              "default": "left",
+              "advanced": true,
+              "bindings": [
+                {
+                  "type": "style",
+                  "target": "layout:player",
+                  "instancePath": "root",
+                  "contributionRef": "parity.options/layouts/player",
+                  "part": "queue",
+                  "property": "place-items"
+                }
+              ]
+            },
+            {
+              "id": "show_dial",
+              "type": "boolean",
+              "label": "显示转盘",
+              "default": true,
+              "bindings": [
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_a",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "show"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "options-rejected-style-opacity-px",
+      "description": "Reject invalid opacity option domain",
+      "manifest": {
+        "format": "bmplugin/1",
+        "id": "parity.options",
+        "version": "1.0.0",
+        "hostApiVersion": 2,
+        "minAppVersion": "0.6.4",
+        "platforms": ["macos", "windows", "linux", "ios", "android", "car", "harmony"],
+        "entry": null,
+        "permissions": [],
+        "contributes": {
+          "layouts": [
+            {
+              "id": "player",
+              "title": "Parity options layout",
+              "entry": "layouts/player.json"
+            }
+          ],
+          "widgets": [
+            {
+              "id": "dial",
+              "title": "Parity dial",
+              "entry": "widgets/dial.json"
+            }
+          ],
+          "effects": [
+            {
+              "id": "glow",
+              "title": "Parity glow",
+              "entry": "effects/glow.json"
+            }
+          ],
+          "presets": [
+            {
+              "id": "player",
+              "title": "Parity options preset",
+              "entry": "presets/player.json"
+            }
+          ]
+        }
+      },
+      "files": {
+        "layouts/player.json": {
+          "schema": 1,
+          "surface": "player",
+          "platforms": ["macos", "windows", "linux", "ios", "android", "car", "harmony"],
+          "capabilities": ["visual.layout"],
+          "root": {
+            "type": "column",
+            "id": "root",
+            "children": [
+              {
+                "type": "region",
+                "id": "player.accessory",
+                "accept": "widget",
+                "optional": true
+              },
+              {
+                "type": "region",
+                "id": "player.effect",
+                "accept": "widget",
+                "optional": true
+              },
+              {
+                "type": "component",
+                "id": "dial_a",
+                "ref": "parity.options/widgets/dial"
+              },
+              {
+                "type": "component",
+                "id": "dial_b",
+                "ref": "parity.options/widgets/dial"
+              }
+            ]
+          }
+        },
+        "widgets/dial.json": {
+          "schema": 1,
+          "surfaces": ["player"],
+          "accessibleName": "Parity dial",
+          "capabilities": ["visual.widgets", "visual.layout"],
+          "platforms": ["macos", "windows", "linux", "ios", "android", "car", "harmony"],
+          "params": [
+            {
+              "id": "accent",
+              "type": "color",
+              "default": "#112233",
+              "label": "主色"
+            },
+            {
+              "id": "ticks",
+              "type": "number",
+              "min": 0,
+              "max": 48,
+              "step": 1,
+              "unit": "none",
+              "default": 12,
+              "label": "刻度"
+            },
+            {
+              "id": "mode",
+              "type": "enum",
+              "values": ["a", "b"],
+              "default": "a",
+              "label": "模式"
+            },
+            {
+              "id": "caption",
+              "type": "string",
+              "maxLength": 24,
+              "default": "SAMPLE",
+              "label": "短句"
+            },
+            {
+              "id": "show",
+              "type": "boolean",
+              "default": true,
+              "label": "显示"
+            },
+            {
+              "id": "level",
+              "type": "number",
+              "min": 0,
+              "max": 10,
+              "step": 1,
+              "default": 5,
+              "label": "强度"
+            }
+          ],
+          "root": {
+            "type": "column",
+            "children": [
+              {
+                "type": "component",
+                "ref": "host/controls/playPause"
+              }
+            ]
+          }
+        },
+        "effects/glow.json": {
+          "schema": 1,
+          "match": {
+            "role": "player.surface"
+          },
+          "driver": "player.progress",
+          "capabilities": ["player.progress", "visual.keyframes"],
+          "platforms": ["macos", "windows", "linux", "ios", "android", "car", "harmony"],
+          "params": [
+            {
+              "id": "glow",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.05,
+              "unit": "ratio",
+              "default": 0.5,
+              "label": "强度"
+            }
+          ],
+          "tracks": [
+            {
+              "target": "self.content",
+              "property": "opacity",
+              "keys": [
+                [0, 1],
+                [1, 1]
+              ]
+            }
+          ]
+        },
+        "presets/player.json": {
+          "schema": 1,
+          "layout": "parity.options/layouts/player",
+          "bindings": {
+            "player.accessory": "parity.options/widgets/dial",
+            "player.effect": "parity.options/effects/glow"
+          },
+          "params": {
+            "accent": "#112233"
+          },
+          "capabilities": ["visual.presets"],
+          "platforms": ["macos", "windows", "linux", "ios", "android", "car", "harmony"],
+          "options": [
+            {
+              "id": "accent",
+              "type": "color",
+              "label": "强调色",
+              "default": "#4fa3a5",
+              "group": "外观",
+              "order": 10,
+              "bindings": [
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_a",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "accent"
+                },
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_b",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "accent"
+                },
+                {
+                  "type": "style",
+                  "target": "layout:player",
+                  "instancePath": "root",
+                  "contributionRef": "parity.options/layouts/player",
+                  "part": "lyrics.currentText",
+                  "property": "color"
+                },
+                {
+                  "type": "style",
+                  "target": "layout:player",
+                  "instancePath": "root",
+                  "contributionRef": "parity.options/layouts/player",
+                  "part": "surface",
+                  "property": "color"
+                }
+              ]
+            },
+            {
+              "id": "ticks",
+              "type": "number",
+              "label": "刻度",
+              "default": 3,
+              "min": 1,
+              "max": 48,
+              "step": 2,
+              "unit": "none",
+              "group": "外观",
+              "order": 20,
+              "bindings": [
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_a",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "ticks"
+                }
+              ]
+            },
+            {
+              "id": "mode",
+              "type": "enum",
+              "label": "模式",
+              "values": ["a", "b"],
+              "valueLabels": {
+                "a": "甲",
+                "b": "乙"
+              },
+              "default": "a",
+              "advanced": true,
+              "bindings": [
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_b",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "mode"
+                }
+              ]
+            },
+            {
+              "id": "caption",
+              "type": "string",
+              "label": "短句",
+              "maxLength": 24,
+              "default": "SAMPLE",
+              "group": "文本",
+              "order": 30,
+              "when": {
+                "option": "mode",
+                "equals": "a"
+              },
+              "bindings": [
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_a",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "caption"
+                }
+              ]
+            },
+            {
+              "id": "show_extra",
+              "type": "boolean",
+              "label": "显示附件",
+              "default": true,
+              "platforms": ["macos", "windows"],
+              "bindings": [
+                {
+                  "type": "region",
+                  "target": "layout:player",
+                  "instancePath": "root/player.accessory",
+                  "contributionRef": "parity.options/layouts/player",
+                  "region": "player.accessory"
+                }
+              ],
+              "when": {
+                "option": "ticks",
+                "equals": 3
+              }
+            },
+            {
+              "id": "glow",
+              "type": "number",
+              "label": "光晕",
+              "default": 0.5,
+              "min": 0,
+              "max": 1,
+              "step": 0.05,
+              "unit": "ratio",
+              "group": "外观",
+              "order": 40,
+              "bindings": [
+                {
+                  "type": "effect",
+                  "target": "layout:player",
+                  "instancePath": "root/player.effect",
+                  "contributionRef": "parity.options/effects/glow",
+                  "param": "glow"
+                }
+              ]
+            },
+            {
+              "id": "opacity",
+              "type": "number",
+              "label": "透明度",
+              "default": 1,
+              "min": 0,
+              "max": 1,
+              "step": 0.1,
+              "unit": "px",
+              "advanced": true,
+              "bindings": [
+                {
+                  "type": "style",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_a",
+                  "contributionRef": "parity.options/layouts/player",
+                  "part": "lyrics.current",
+                  "property": "opacity"
+                }
+              ]
+            },
+            {
+              "id": "layout_mode",
+              "type": "enum",
+              "label": "排列",
+              "values": ["center", "flex-start"],
+              "default": "center",
+              "advanced": true,
+              "bindings": [
+                {
+                  "type": "style",
+                  "target": "layout:player",
+                  "instancePath": "root",
+                  "contributionRef": "parity.options/layouts/player",
+                  "part": "queue",
+                  "property": "align-items"
+                }
+              ]
+            },
+            {
+              "id": "show_dial",
+              "type": "boolean",
+              "label": "显示转盘",
+              "default": true,
+              "bindings": [
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_a",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "show"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "options-rejected-style-font-size-ratio",
+      "description": "Reject invalid font-size option domain",
+      "manifest": {
+        "format": "bmplugin/1",
+        "id": "parity.options",
+        "version": "1.0.0",
+        "hostApiVersion": 2,
+        "minAppVersion": "0.6.4",
+        "platforms": ["macos", "windows", "linux", "ios", "android", "car", "harmony"],
+        "entry": null,
+        "permissions": [],
+        "contributes": {
+          "layouts": [
+            {
+              "id": "player",
+              "title": "Parity options layout",
+              "entry": "layouts/player.json"
+            }
+          ],
+          "widgets": [
+            {
+              "id": "dial",
+              "title": "Parity dial",
+              "entry": "widgets/dial.json"
+            }
+          ],
+          "effects": [
+            {
+              "id": "glow",
+              "title": "Parity glow",
+              "entry": "effects/glow.json"
+            }
+          ],
+          "presets": [
+            {
+              "id": "player",
+              "title": "Parity options preset",
+              "entry": "presets/player.json"
+            }
+          ]
+        }
+      },
+      "files": {
+        "layouts/player.json": {
+          "schema": 1,
+          "surface": "player",
+          "platforms": ["macos", "windows", "linux", "ios", "android", "car", "harmony"],
+          "capabilities": ["visual.layout"],
+          "root": {
+            "type": "column",
+            "id": "root",
+            "children": [
+              {
+                "type": "region",
+                "id": "player.accessory",
+                "accept": "widget",
+                "optional": true
+              },
+              {
+                "type": "region",
+                "id": "player.effect",
+                "accept": "widget",
+                "optional": true
+              },
+              {
+                "type": "component",
+                "id": "dial_a",
+                "ref": "parity.options/widgets/dial"
+              },
+              {
+                "type": "component",
+                "id": "dial_b",
+                "ref": "parity.options/widgets/dial"
+              }
+            ]
+          }
+        },
+        "widgets/dial.json": {
+          "schema": 1,
+          "surfaces": ["player"],
+          "accessibleName": "Parity dial",
+          "capabilities": ["visual.widgets", "visual.layout"],
+          "platforms": ["macos", "windows", "linux", "ios", "android", "car", "harmony"],
+          "params": [
+            {
+              "id": "accent",
+              "type": "color",
+              "default": "#112233",
+              "label": "主色"
+            },
+            {
+              "id": "ticks",
+              "type": "number",
+              "min": 0,
+              "max": 48,
+              "step": 1,
+              "unit": "none",
+              "default": 12,
+              "label": "刻度"
+            },
+            {
+              "id": "mode",
+              "type": "enum",
+              "values": ["a", "b"],
+              "default": "a",
+              "label": "模式"
+            },
+            {
+              "id": "caption",
+              "type": "string",
+              "maxLength": 24,
+              "default": "SAMPLE",
+              "label": "短句"
+            },
+            {
+              "id": "show",
+              "type": "boolean",
+              "default": true,
+              "label": "显示"
+            },
+            {
+              "id": "level",
+              "type": "number",
+              "min": 0,
+              "max": 10,
+              "step": 1,
+              "default": 5,
+              "label": "强度"
+            }
+          ],
+          "root": {
+            "type": "column",
+            "children": [
+              {
+                "type": "component",
+                "ref": "host/controls/playPause"
+              }
+            ]
+          }
+        },
+        "effects/glow.json": {
+          "schema": 1,
+          "match": {
+            "role": "player.surface"
+          },
+          "driver": "player.progress",
+          "capabilities": ["player.progress", "visual.keyframes"],
+          "platforms": ["macos", "windows", "linux", "ios", "android", "car", "harmony"],
+          "params": [
+            {
+              "id": "glow",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.05,
+              "unit": "ratio",
+              "default": 0.5,
+              "label": "强度"
+            }
+          ],
+          "tracks": [
+            {
+              "target": "self.content",
+              "property": "opacity",
+              "keys": [
+                [0, 1],
+                [1, 1]
+              ]
+            }
+          ]
+        },
+        "presets/player.json": {
+          "schema": 1,
+          "layout": "parity.options/layouts/player",
+          "bindings": {
+            "player.accessory": "parity.options/widgets/dial",
+            "player.effect": "parity.options/effects/glow"
+          },
+          "params": {
+            "accent": "#112233"
+          },
+          "capabilities": ["visual.presets"],
+          "platforms": ["macos", "windows", "linux", "ios", "android", "car", "harmony"],
+          "options": [
+            {
+              "id": "accent",
+              "type": "color",
+              "label": "强调色",
+              "default": "#4fa3a5",
+              "group": "外观",
+              "order": 10,
+              "bindings": [
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_a",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "accent"
+                },
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_b",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "accent"
+                },
+                {
+                  "type": "style",
+                  "target": "layout:player",
+                  "instancePath": "root",
+                  "contributionRef": "parity.options/layouts/player",
+                  "part": "lyrics.currentText",
+                  "property": "color"
+                },
+                {
+                  "type": "style",
+                  "target": "layout:player",
+                  "instancePath": "root",
+                  "contributionRef": "parity.options/layouts/player",
+                  "part": "surface",
+                  "property": "color"
+                }
+              ]
+            },
+            {
+              "id": "ticks",
+              "type": "number",
+              "label": "刻度",
+              "default": 3,
+              "min": 1,
+              "max": 48,
+              "step": 2,
+              "unit": "none",
+              "group": "外观",
+              "order": 20,
+              "bindings": [
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_a",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "ticks"
+                }
+              ]
+            },
+            {
+              "id": "mode",
+              "type": "enum",
+              "label": "模式",
+              "values": ["a", "b"],
+              "valueLabels": {
+                "a": "甲",
+                "b": "乙"
+              },
+              "default": "a",
+              "advanced": true,
+              "bindings": [
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_b",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "mode"
+                }
+              ]
+            },
+            {
+              "id": "caption",
+              "type": "string",
+              "label": "短句",
+              "maxLength": 24,
+              "default": "SAMPLE",
+              "group": "文本",
+              "order": 30,
+              "when": {
+                "option": "mode",
+                "equals": "a"
+              },
+              "bindings": [
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_a",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "caption"
+                }
+              ]
+            },
+            {
+              "id": "show_extra",
+              "type": "boolean",
+              "label": "显示附件",
+              "default": true,
+              "platforms": ["macos", "windows"],
+              "bindings": [
+                {
+                  "type": "region",
+                  "target": "layout:player",
+                  "instancePath": "root/player.accessory",
+                  "contributionRef": "parity.options/layouts/player",
+                  "region": "player.accessory"
+                }
+              ],
+              "when": {
+                "option": "ticks",
+                "equals": 3
+              }
+            },
+            {
+              "id": "glow",
+              "type": "number",
+              "label": "光晕",
+              "default": 0.5,
+              "min": 0,
+              "max": 1,
+              "step": 0.05,
+              "unit": "ratio",
+              "group": "外观",
+              "order": 40,
+              "bindings": [
+                {
+                  "type": "effect",
+                  "target": "layout:player",
+                  "instancePath": "root/player.effect",
+                  "contributionRef": "parity.options/effects/glow",
+                  "param": "glow"
+                }
+              ]
+            },
+            {
+              "id": "opacity",
+              "type": "number",
+              "label": "透明度",
+              "default": 1,
+              "min": 0,
+              "max": 1,
+              "step": 0.1,
+              "unit": "ratio",
+              "advanced": true,
+              "bindings": [
+                {
+                  "type": "style",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_a",
+                  "contributionRef": "parity.options/layouts/player",
+                  "part": "lyrics.current",
+                  "property": "font-size"
+                }
+              ]
+            },
+            {
+              "id": "layout_mode",
+              "type": "enum",
+              "label": "排列",
+              "values": ["center", "flex-start"],
+              "default": "center",
+              "advanced": true,
+              "bindings": [
+                {
+                  "type": "style",
+                  "target": "layout:player",
+                  "instancePath": "root",
+                  "contributionRef": "parity.options/layouts/player",
+                  "part": "queue",
+                  "property": "align-items"
+                }
+              ]
+            },
+            {
+              "id": "show_dial",
+              "type": "boolean",
+              "label": "显示转盘",
+              "default": true,
+              "bindings": [
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_a",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "show"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
+    },
+    {
+      "id": "options-rejected-style-z-index-none",
+      "description": "Reject invalid z-index option domain",
+      "manifest": {
+        "format": "bmplugin/1",
+        "id": "parity.options",
+        "version": "1.0.0",
+        "hostApiVersion": 2,
+        "minAppVersion": "0.6.4",
+        "platforms": ["macos", "windows", "linux", "ios", "android", "car", "harmony"],
+        "entry": null,
+        "permissions": [],
+        "contributes": {
+          "layouts": [
+            {
+              "id": "player",
+              "title": "Parity options layout",
+              "entry": "layouts/player.json"
+            }
+          ],
+          "widgets": [
+            {
+              "id": "dial",
+              "title": "Parity dial",
+              "entry": "widgets/dial.json"
+            }
+          ],
+          "effects": [
+            {
+              "id": "glow",
+              "title": "Parity glow",
+              "entry": "effects/glow.json"
+            }
+          ],
+          "presets": [
+            {
+              "id": "player",
+              "title": "Parity options preset",
+              "entry": "presets/player.json"
+            }
+          ]
+        }
+      },
+      "files": {
+        "layouts/player.json": {
+          "schema": 1,
+          "surface": "player",
+          "platforms": ["macos", "windows", "linux", "ios", "android", "car", "harmony"],
+          "capabilities": ["visual.layout"],
+          "root": {
+            "type": "column",
+            "id": "root",
+            "children": [
+              {
+                "type": "region",
+                "id": "player.accessory",
+                "accept": "widget",
+                "optional": true
+              },
+              {
+                "type": "region",
+                "id": "player.effect",
+                "accept": "widget",
+                "optional": true
+              },
+              {
+                "type": "component",
+                "id": "dial_a",
+                "ref": "parity.options/widgets/dial"
+              },
+              {
+                "type": "component",
+                "id": "dial_b",
+                "ref": "parity.options/widgets/dial"
+              }
+            ]
+          }
+        },
+        "widgets/dial.json": {
+          "schema": 1,
+          "surfaces": ["player"],
+          "accessibleName": "Parity dial",
+          "capabilities": ["visual.widgets", "visual.layout"],
+          "platforms": ["macos", "windows", "linux", "ios", "android", "car", "harmony"],
+          "params": [
+            {
+              "id": "accent",
+              "type": "color",
+              "default": "#112233",
+              "label": "主色"
+            },
+            {
+              "id": "ticks",
+              "type": "number",
+              "min": 0,
+              "max": 48,
+              "step": 1,
+              "unit": "none",
+              "default": 12,
+              "label": "刻度"
+            },
+            {
+              "id": "mode",
+              "type": "enum",
+              "values": ["a", "b"],
+              "default": "a",
+              "label": "模式"
+            },
+            {
+              "id": "caption",
+              "type": "string",
+              "maxLength": 24,
+              "default": "SAMPLE",
+              "label": "短句"
+            },
+            {
+              "id": "show",
+              "type": "boolean",
+              "default": true,
+              "label": "显示"
+            },
+            {
+              "id": "level",
+              "type": "number",
+              "min": 0,
+              "max": 10,
+              "step": 1,
+              "default": 5,
+              "label": "强度"
+            }
+          ],
+          "root": {
+            "type": "column",
+            "children": [
+              {
+                "type": "component",
+                "ref": "host/controls/playPause"
+              }
+            ]
+          }
+        },
+        "effects/glow.json": {
+          "schema": 1,
+          "match": {
+            "role": "player.surface"
+          },
+          "driver": "player.progress",
+          "capabilities": ["player.progress", "visual.keyframes"],
+          "platforms": ["macos", "windows", "linux", "ios", "android", "car", "harmony"],
+          "params": [
+            {
+              "id": "glow",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.05,
+              "unit": "ratio",
+              "default": 0.5,
+              "label": "强度"
+            }
+          ],
+          "tracks": [
+            {
+              "target": "self.content",
+              "property": "opacity",
+              "keys": [
+                [0, 1],
+                [1, 1]
+              ]
+            }
+          ]
+        },
+        "presets/player.json": {
+          "schema": 1,
+          "layout": "parity.options/layouts/player",
+          "bindings": {
+            "player.accessory": "parity.options/widgets/dial",
+            "player.effect": "parity.options/effects/glow"
+          },
+          "params": {
+            "accent": "#112233"
+          },
+          "capabilities": ["visual.presets"],
+          "platforms": ["macos", "windows", "linux", "ios", "android", "car", "harmony"],
+          "options": [
+            {
+              "id": "accent",
+              "type": "color",
+              "label": "强调色",
+              "default": "#4fa3a5",
+              "group": "外观",
+              "order": 10,
+              "bindings": [
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_a",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "accent"
+                },
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_b",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "accent"
+                },
+                {
+                  "type": "style",
+                  "target": "layout:player",
+                  "instancePath": "root",
+                  "contributionRef": "parity.options/layouts/player",
+                  "part": "lyrics.currentText",
+                  "property": "color"
+                },
+                {
+                  "type": "style",
+                  "target": "layout:player",
+                  "instancePath": "root",
+                  "contributionRef": "parity.options/layouts/player",
+                  "part": "surface",
+                  "property": "color"
+                }
+              ]
+            },
+            {
+              "id": "ticks",
+              "type": "number",
+              "label": "刻度",
+              "default": 3,
+              "min": 1,
+              "max": 48,
+              "step": 2,
+              "unit": "none",
+              "group": "外观",
+              "order": 20,
+              "bindings": [
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_a",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "ticks"
+                }
+              ]
+            },
+            {
+              "id": "mode",
+              "type": "enum",
+              "label": "模式",
+              "values": ["a", "b"],
+              "valueLabels": {
+                "a": "甲",
+                "b": "乙"
+              },
+              "default": "a",
+              "advanced": true,
+              "bindings": [
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_b",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "mode"
+                }
+              ]
+            },
+            {
+              "id": "caption",
+              "type": "string",
+              "label": "短句",
+              "maxLength": 24,
+              "default": "SAMPLE",
+              "group": "文本",
+              "order": 30,
+              "when": {
+                "option": "mode",
+                "equals": "a"
+              },
+              "bindings": [
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_a",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "caption"
+                }
+              ]
+            },
+            {
+              "id": "show_extra",
+              "type": "boolean",
+              "label": "显示附件",
+              "default": true,
+              "platforms": ["macos", "windows"],
+              "bindings": [
+                {
+                  "type": "region",
+                  "target": "layout:player",
+                  "instancePath": "root/player.accessory",
+                  "contributionRef": "parity.options/layouts/player",
+                  "region": "player.accessory"
+                }
+              ],
+              "when": {
+                "option": "ticks",
+                "equals": 3
+              }
+            },
+            {
+              "id": "glow",
+              "type": "number",
+              "label": "光晕",
+              "default": 0.5,
+              "min": 0,
+              "max": 1,
+              "step": 0.05,
+              "unit": "ratio",
+              "group": "外观",
+              "order": 40,
+              "bindings": [
+                {
+                  "type": "effect",
+                  "target": "layout:player",
+                  "instancePath": "root/player.effect",
+                  "contributionRef": "parity.options/effects/glow",
+                  "param": "glow"
+                }
+              ]
+            },
+            {
+              "id": "opacity",
+              "type": "number",
+              "label": "透明度",
+              "default": 1,
+              "min": 0,
+              "max": 1,
+              "step": 0.1,
+              "unit": "none",
+              "advanced": true,
+              "bindings": [
+                {
+                  "type": "style",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_a",
+                  "contributionRef": "parity.options/layouts/player",
+                  "part": "lyrics.current",
+                  "property": "z-index"
+                }
+              ]
+            },
+            {
+              "id": "layout_mode",
+              "type": "enum",
+              "label": "排列",
+              "values": ["center", "flex-start"],
+              "default": "center",
+              "advanced": true,
+              "bindings": [
+                {
+                  "type": "style",
+                  "target": "layout:player",
+                  "instancePath": "root",
+                  "contributionRef": "parity.options/layouts/player",
+                  "part": "queue",
+                  "property": "align-items"
+                }
+              ]
+            },
+            {
+              "id": "show_dial",
+              "type": "boolean",
+              "label": "显示转盘",
+              "default": true,
+              "bindings": [
+                {
+                  "type": "component",
+                  "target": "layout:player",
+                  "instancePath": "root/dial_a",
+                  "contributionRef": "parity.options/widgets/dial",
+                  "param": "show"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "accepted": false
+      }
     }
   ]
 }

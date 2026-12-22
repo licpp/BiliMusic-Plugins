@@ -1999,6 +1999,36 @@ export const VISUAL = {
       'width': 'number',
       'z-index': 'number'
     },
+    'styleNumberRules': {
+      '--part-size': {'min': 0, 'units': ['px']},
+      'aspect-ratio': {'min': 0, 'units': ['none', 'ratio']},
+      'border-radius': {'min': 0, 'units': ['px']},
+      'bottom': {'units': ['px']},
+      'flex': {'min': 0, 'units': ['none', 'ratio']},
+      'font-size': {'min': 0, 'units': ['px']},
+      'font-weight': {'max': 1000, 'min': 1, 'units': ['none']},
+      'gap': {'min': 0, 'units': ['px']},
+      'height': {'min': 0, 'units': ['px']},
+      'inset': {'units': ['px']},
+      'left': {'units': ['px']},
+      'letter-spacing': {'units': ['px']},
+      'line-height': {'min': 0, 'units': ['none', 'ratio', 'px']},
+      'margin': {'units': ['px']},
+      'margin-block': {'units': ['px']},
+      'margin-top': {'units': ['px']},
+      'max-height': {'min': 0, 'units': ['px']},
+      'max-width': {'min': 0, 'units': ['px']},
+      'min-height': {'min': 0, 'units': ['px']},
+      'min-width': {'min': 0, 'units': ['px']},
+      'opacity': {'max': 1, 'min': 0, 'units': ['none', 'ratio']},
+      'padding': {'min': 0, 'units': ['px']},
+      'padding-inline': {'min': 0, 'units': ['px']},
+      'padding-right': {'min': 0, 'units': ['px']},
+      'right': {'units': ['px']},
+      'top': {'units': ['px']},
+      'width': {'min': 0, 'units': ['px']},
+      'z-index': {'integer': true, 'units': ['none']}
+    },
     'styleEnumRules': {
       'align-items': {
         'kind': 'values',
@@ -2114,8 +2144,6 @@ export const VISUAL = {
           'baseline',
           'self-start',
           'self-end',
-          'left',
-          'right',
           'safe center',
           'unsafe center',
           'safe start',
@@ -2129,16 +2157,12 @@ export const VISUAL = {
           'safe self-start',
           'unsafe self-start',
           'safe self-end',
-          'unsafe self-end',
-          'safe left',
-          'unsafe left',
-          'safe right',
-          'unsafe right'
+          'unsafe self-end'
         ]
       },
       'pointer-events': {'kind': 'values', 'values': ['auto', 'none']},
       'position': {'kind': 'values', 'values': ['static', 'relative', 'absolute']},
-      'text-align': {'kind': 'values', 'values': ['start', 'end', 'left', 'right', 'center', 'justify', 'match-parent']},
+      'text-align': {'kind': 'values', 'values': ['start', 'end', 'left', 'right', 'center', 'justify']},
       'text-overflow': {'kind': 'values', 'values': ['clip', 'ellipsis']},
       'text-wrap': {'kind': 'values', 'values': ['wrap', 'nowrap', 'balance', 'pretty', 'stable']},
       'transform': {'kind': 'values', 'values': ['none']},
@@ -3884,6 +3908,16 @@ function visualOptionNumberAllowed(bounds, value) {
   if (bounds.max !== undefined && value > bounds.max) return false
   return bounds.step === undefined || visualOptionOnStep(value, bounds.min ?? 0, bounds.step)
 }
+/** Validate the entire range so dragging cannot emit invalid CSS. */
+export function visualStyleNumberAllowed(property, bounds) {
+  const rules = VISUAL.options.styleNumberRules
+  if (!Object.hasOwn(rules, property)) return false
+  const rule = rules[property]
+  if (!rule.units.includes(bounds.unit ?? 'none')) return false
+  if (rule.min !== undefined && (bounds.min === undefined || bounds.min < rule.min)) return false
+  if (rule.max !== undefined && (bounds.max === undefined || bounds.max > rule.max)) return false
+  return !rule.integer || (Number.isInteger(bounds.min ?? 0) && Number.isInteger(bounds.step) && (bounds.default === undefined || Number.isInteger(bounds.default)))
+}
 function visualOptionStyleEnumValue(property, value) {
   if (!Object.hasOwn(visualOptionSpec.styleEnumRules, property)) return true
   const rule = visualOptionSpec.styleEnumRules[property]
@@ -4014,7 +4048,7 @@ function visualOptionDeclarationInfo(raw, field, manifest, presetPlatforms, inde
       if (!kind) visualInvalid(field + '.bindings')
       if (binding.part === 'surface' && binding.property !== 'background' && binding.property !== 'color') visualInvalid(field + '.bindings')
       if (kind === 'color' && type !== 'color') visualInvalid(field + '.bindings')
-      if (kind === 'number' && type !== 'number') visualInvalid(field + '.bindings')
+      if (kind === 'number' && (type !== 'number' || !visualStyleNumberAllowed(binding.property, {min, max, step, unit, default: defaultValue}))) visualInvalid(field + '.bindings')
       if (kind === 'enum' && type !== 'enum') visualInvalid(field + '.bindings')
       if (kind === 'enum' && type === 'enum') {
         if (!Object.hasOwn(visualOptionSpec.styleEnumRules, binding.property)) visualInvalid(field + '.bindings')
