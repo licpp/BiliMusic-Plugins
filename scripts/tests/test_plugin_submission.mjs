@@ -433,3 +433,17 @@ test('a caught SDK error in a command blocks a new archive and is named in the r
   assert.match(submissionReport(result), /invalid · 尝试命令 1\/1/)
   assert.equal(result.auto_merge_eligible, false)
 })
+
+test('controlled themes require 0.6.4 and only accept compiled styles', () => {
+  const build = (document, minAppVersion = '0.6.4') => release('1.0.0', [], {
+    manifest: {entry: null, minAppVersion, contributes: {themes: [{id: 'colors', title: 'Colors', entry: 'themes/colors.json'}]}},
+    files: [['themes/colors.json', Buffer.from(json(document))]]
+  })
+  for (const doc of [{styles: [{part: 'card', declarations: {'border-radius': '4px'}}]}, {light: {brand: '#112233'}}, {dark: {shadow: '#112233'}}, {light: {brandForeground: '#112233'}}]) {
+    assert.doesNotThrow(() => build(doc))
+    assert.throws(() => build(doc, '0.6.3'), /minAppVersion 0.6.4/)
+  }
+  assert.throws(() => build({styles: 'card {border-radius: 4px}'}))
+  assert.throws(() => build({styles: [{part: 'card', declarations: {position: 'fixed'}}]}))
+  assert.doesNotThrow(() => build({light: {accent: '#112233'}}, '0.6.3'))
+})
