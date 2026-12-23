@@ -27,6 +27,7 @@ function decodeReport(output, manifest) {
       !count(stats.pages, 32) || !Array.isArray(issues) || issues.length > 32) throw new Error()
   const failures = []
   const warnings = []
+  const coverage = []
   for (const {source, stage, index, code, method, blocking} of issues) {
     const entries = stage === 'command' ? commands : stage === 'provider' ? providers : []
     const location = stage === 'activation' ? '激活' : count(index, entries.length - 1) && entries[index].id
@@ -34,14 +35,17 @@ function decodeReport(output, manifest) {
     const origin = count(source, commands.length - 1) ? commands[source].id : ''
     const message = [origin, location, method, reasons[code]].filter(Boolean).join(' · ')
     if (blocking) failures.push(message)
-    else warnings.push(message)
+    else {
+      warnings.push(message)
+      if (['ui', 'events', 'synthetic', 'unsupported'].includes(code)) coverage.push(message)
+    }
   }
   if (stats.truncated) warnings.push('探测达到上限，剩余路径需人工复核')
   if (result !== 'checked') warnings.push('插件执行未完成')
   const status = failures.length ? 'invalid' : warnings.length ? 'partial' : 'passed'
   if (!commands.length && !providers.length && status === 'passed') return {status}
   const reason = `尝试命令 ${stats.commands}/${commands.length}，提供方 ${stats.providers}/${providers.length}，目录请求 ${stats.pages}`
-  return {status, reason, failures, warnings}
+  return {status, reason, failures, warnings, ...(coverage.length && {coverage})}
 }
 
 async function trustedSources() {

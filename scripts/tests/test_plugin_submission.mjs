@@ -447,3 +447,31 @@ test('controlled themes require 0.6.4 and only accept compiled styles', () => {
   assert.throws(() => build({styles: [{part: 'card', declarations: {position: 'fixed'}}]}))
   assert.doesNotThrow(() => build({light: {accent: '#112233'}}, '0.6.3'))
 })
+
+test('unchanged GET scope and ordinary bundler output get quick review, file access stays sensitive', async t => {
+  for (const [permission, level] of [[request(), 'L1'], [fileWrite('text/plain'), 'L2']]) {
+    const first = release(version, [permission])
+    const data = await fixture(t, first)
+    const next = release('1.1.0', [permission], {code: '/*' + 'a'.repeat(31000) + '*/ export function activate() {}'})
+    await data.setPlugin([next.metadata, first.metadata])
+    const result = await data.scan(next)
+    assert.deepEqual(result.failures, [])
+    assert.equal(result.risk_level, level)
+    assert.equal(result.checks[0].smoke.status, 'passed')
+    assert.equal(result.auto_merge_eligible, false)
+  }
+})
+
+test('only verified owners can refresh screenshots without reopening unchanged executable releases', async t => {
+  const first = release(version, [request()])
+  const data = await fixture(t, first)
+  const image = 'assets/community.demo/home.png'
+  await mkdir(join(data.source, 'assets', entry.id), {recursive: true})
+  await writeFile(join(data.source, image), Buffer.from('89504e470d0a1a0a', 'hex'))
+  await data.setPlugin([first.metadata], {screenshots: [image]})
+  const scan = prAuthor => data.scan(undefined, {changedAssets: [image], prAuthor})
+  assert.equal((await scan('Contributor')).risk_level, 'L0')
+  assert.equal((await scan('other')).auto_merge_eligible, false)
+  await data.setPlugin([{...first.metadata, changelog: ['changed']}], {screenshots: [image]})
+  assert.equal((await scan('Contributor')).risk_level, 'L2')
+})
