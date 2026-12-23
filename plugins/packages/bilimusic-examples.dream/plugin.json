@@ -1,7 +1,7 @@
 {
   "id": "bilimusic-examples.dream",
   "name": "满船清梦",
-  "description": "在流动的星河与微光中，逐字点亮沿弧线铺开的全屏歌词。",
+  "description": "星光流动的全屏歌词舞台，每次聚焦一句，随音乐逐字浮现与消散。",
   "author": "bilimusic",
   "publisher": "bilimusic-examples",
   "category": "theme",
@@ -13,6 +13,32 @@
   "repository": "https://github.com/licpp/BiliMusic-Desktop/tree/main/plugins/desktop/bilimusic-examples.dream",
   "supportUrl": "https://github.com/licpp/BiliMusic-Desktop/issues",
   "releases": [
+    {
+      "format": "bmplugin/1",
+      "hostApiVersion": 2,
+      "version": "1.0.4",
+      "minAppVersion": "0.6.4",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "permissions": [
+        {
+          "name": "player.control"
+        }
+      ],
+      "sha256": "1f1899cd2f4b8769d71caee85eff5ec89f39cb99e3b4286486da1c7058c185e2",
+      "size": 34311,
+      "releaseUrl": "https://github.com/licpp/BiliMusic-Desktop/releases/download/plugin-bilimusic-examples.dream-v1.0.4/bilimusic-examples.dream-1.0.4.bmplugin",
+      "changelog": [
+        "单句歌词随音乐逐字入场、退场，星光随节奏流动，精简底部控件。"
+      ]
+    },
     {
       "format": "bmplugin/1",
       "hostApiVersion": 2,

@@ -13,6 +13,26 @@
     {
       "format": "bmplugin/1",
       "hostApiVersion": 2,
+      "version": "0.2.10",
+      "minAppVersion": "0.6.4",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "android",
+        "ios"
+      ],
+      "permissions": [{"name":"views.contribute"},{"name":"views.open","scope":{"renderers":["standard","webview"]}},{"name":"extensions.provide","scope":{"contracts":["bilimusic.content.browse"]}},{"name":"catalog.search","scope":{"providers":["bilibili"],"kinds":["video"]}},{"name":"player.control","scope":{"actions":["play"]}},{"name":"player.read"},{"name":"player.queue.write","scope":{"actions":["add"]}},{"name":"library.write","required":false,"scope":{"actions":["playlist.add"]}},{"name":"workspace.external","required":false,"scope":{"origins":["https://y.qq.com","https://music.163.com","https://music.apple.com","https://www.kugou.com","https://www.officialcharts.com","https://www.billboard.com","https://www.billboard-japan.com","https://music.bilibili.com","https://www.rthk.hk","https://circlechart.kr"]}},{"name":"http.request","scope":{"allow":[{"origin":"https://licpp.github.io","pathPrefix":"/music-charts/data/","methods":["GET"]},{"origin":"https://circlechart.kr","pathPrefix":"/uploadDir/albumImg/thumb/","methods":["GET"]},{"origin":"https://y.gtimg.cn","pathPrefix":"/music/photo_new/","methods":["GET"]},{"origin":"https://p1.music.126.net","pathPrefix":"/","methods":["GET"]},{"origin":"https://p2.music.126.net","pathPrefix":"/","methods":["GET"]},{"origin":"https://p3.music.126.net","pathPrefix":"/","methods":["GET"]},{"origin":"https://p4.music.126.net","pathPrefix":"/","methods":["GET"]},{"origin":"https://imgessl.kugou.com","pathPrefix":"/stdmusic/","methods":["GET"]},{"origin":"https://is1-ssl.mzstatic.com","pathPrefix":"/image/thumb/","methods":["GET"]},{"origin":"https://is2-ssl.mzstatic.com","pathPrefix":"/image/thumb/","methods":["GET"]},{"origin":"https://is3-ssl.mzstatic.com","pathPrefix":"/image/thumb/","methods":["GET"]},{"origin":"https://is4-ssl.mzstatic.com","pathPrefix":"/image/thumb/","methods":["GET"]},{"origin":"https://is5-ssl.mzstatic.com","pathPrefix":"/image/thumb/","methods":["GET"]},{"origin":"https://www.billboard-japan.com","pathPrefix":"/scale/rankinfo/","methods":["GET"]},{"origin":"https://charts-static.billboard.com","pathPrefix":"/img/","methods":["GET"]}]}}],
+      "sha256": "0fe7ebb9d2923e5dd3bef94069e557a734967478e0bbca8c274fa7c4cb1b0bd0",
+      "size": 281475,
+      "releaseUrl": "https://github.com/licpp/music-charts/releases/download/plugin-licpp.music-charts-v0.2.10/licpp.music-charts-0.2.10.bmplugin",
+      "changelog": [
+        "扩大曲目检索覆盖，兼容空格、标点和全半角差异。标题栏按需展开搜索，回车或点击搜索才提交，优化首次打开速度。"
+      ]
+    },
+    {
+      "format": "bmplugin/1",
+      "hostApiVersion": 2,
       "version": "0.2.9",
       "minAppVersion": "0.6.0",
       "platforms": [
