@@ -1,0 +1,40 @@
+{
+  "name": "Komi Manga 播放页",
+  "description": "Komi Manga 风格的播放页布局与纸墨舞台预设：直角、2px 墨线、硬阴影与播放页文字排版，包含「Komi Manga · 播放页」布局与「Komi Manga · 纸墨舞台」预设。当前为预览版，布局与舞台效果仍在打磨，后续会继续完善；需 BiliMusic 0.6.3 及以上。",
+  "category": "theme",
+  "keywords": [
+    "Komi",
+    "Komi Manga",
+    "播放页",
+    "舞台",
+    "播放搭配"
+  ],
+  "id": "navo.komi-manga-player",
+  "author": "navo",
+  "repository": "https://github.com/navostone/bilimusic-themes",
+  "supportUrl": "https://github.com/navostone/bilimusic-themes",
+  "releases": [
+    {
+      "version": "0.1.2",
+      "format": "bmplugin/1",
+      "hostApiVersion": 2,
+      "minAppVersion": "0.6.3",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "permissions": [],
+      "changelog": [
+        "0.1.2：Komi Manga 系列预览版，提供播放页布局「Komi Manga · 播放页」与「Komi Manga · 纸墨舞台」预设，效果仍在打磨。"
+      ],
+      "releaseUrl": "https://github.com/navostone/bilimusic-themes/releases/download/komi-player-v0.1.2/navo.komi-manga-player-0.1.2.bmplugin",
+      "sha256": "000ae5d3d640fb00f25078a3a449d1586c5214b783b042bcb8e90711941824a7",
+      "size": 10893
+    }
+  ]
+}
