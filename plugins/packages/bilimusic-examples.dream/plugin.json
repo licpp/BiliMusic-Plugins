@@ -16,6 +16,32 @@
     {
       "format": "bmplugin/1",
       "hostApiVersion": 2,
+      "version": "1.0.5",
+      "minAppVersion": "0.6.4",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "permissions": [
+        {
+          "name": "player.control"
+        }
+      ],
+      "sha256": "3c559afd7a73558ea1ac891d67db301f0d72c50dade4d5e49adb59211d80d266",
+      "size": 34306,
+      "releaseUrl": "https://github.com/licpp/BiliMusic-Desktop/releases/download/plugin-bilimusic-examples.dream-v1.0.5/bilimusic-examples.dream-1.0.5.bmplugin",
+      "changelog": [
+        "改善暂停和句间等待时的歌词可读性，保留逐字弹跳与整句转场。"
+      ]
+    },
+    {
+      "format": "bmplugin/1",
+      "hostApiVersion": 2,
       "version": "1.0.4",
       "minAppVersion": "0.6.4",
       "platforms": [

@@ -14,6 +14,28 @@
   "supportUrl": "https://github.com/licpp/BiliMusic-Desktop/issues",
   "releases": [
     {
+      "version": "1.0.5",
+      "hostApiVersion": 2,
+      "format": "bmplugin/1",
+      "permissions": [
+        {
+          "name": "player.control"
+        }
+      ],
+      "platforms": [
+        "ios",
+        "android",
+        "harmony"
+      ],
+      "minAppVersion": "0.6.4",
+      "changelog": [
+        "支持微调机身色、转盘刻度和进度时间配色。"
+      ],
+      "releaseUrl": "https://github.com/licpp/BiliMusic-Desktop/releases/download/plugin-bilimusic-examples.pocket-v1.0.5/bilimusic-examples.pocket-1.0.5.bmplugin",
+      "sha256": "a16c3edb59a1a466459a133167db8c7f6f2b4da1ab81813e4254490809232ab2",
+      "size": 44190
+    },
+    {
       "version": "1.0.4",
       "hostApiVersion": 2,
       "format": "bmplugin/1",
