@@ -1,0 +1,40 @@
+{
+  "name": "Komi Manga 纸墨",
+  "description": "Komi Store Manga 风格的纸墨主题包：包含「纸墨」「霓虹墨」两套主题，各含浅色与深色配色，带网格背景与 Anton 标题字体。当前为预览版，仍在继续打磨，后续会调整细节；需 BiliMusic 0.6.4 及以上。",
+  "category": "theme",
+  "keywords": [
+    "Komi",
+    "Komi Manga",
+    "纸墨",
+    "霓虹墨",
+    "漫画"
+  ],
+  "id": "navo.komi-manga",
+  "author": "navo",
+  "repository": "https://github.com/navostone/bilimusic-themes",
+  "supportUrl": "https://github.com/navostone/bilimusic-themes",
+  "releases": [
+    {
+      "version": "0.4.4",
+      "format": "bmplugin/1",
+      "hostApiVersion": 1,
+      "minAppVersion": "0.6.4",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "permissions": [],
+      "changelog": [
+        "0.4.4：Komi Manga 系列预览版，提供纸墨、霓虹墨两套主题（各含浅色与深色配色），样式细节仍在打磨。"
+      ],
+      "releaseUrl": "https://github.com/navostone/bilimusic-themes/releases/download/komi-manga-v0.4.4/navo.komi-manga-0.4.4.bmplugin",
+      "sha256": "651148ccd8b2cc6c6a936e6d42d3e70acd8b277be6b36c486b28d426721ed589",
+      "size": 91063
+    }
+  ]
+}

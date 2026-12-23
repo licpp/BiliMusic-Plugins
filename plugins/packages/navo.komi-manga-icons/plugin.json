@@ -1,0 +1,40 @@
+{
+  "name": "Komi Manga 图标",
+  "description": "Komi Manga 风格的矢量图标主题：覆盖 152 个图标槽位的墨线图标，激活态使用实心填充。当前为预览版，图标细节仍在打磨，后续会继续完善。",
+  "category": "theme",
+  "keywords": [
+    "Komi",
+    "Komi Manga",
+    "图标",
+    "墨线",
+    "矢量"
+  ],
+  "id": "navo.komi-manga-icons",
+  "author": "navo",
+  "repository": "https://github.com/navostone/bilimusic-themes",
+  "supportUrl": "https://github.com/navostone/bilimusic-themes",
+  "releases": [
+    {
+      "version": "0.1.0",
+      "format": "bmplugin/1",
+      "hostApiVersion": 1,
+      "minAppVersion": "0.6.2",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "permissions": [],
+      "changelog": [
+        "0.1.0：Komi Manga 系列预览版，提供 152 个图标槽位的墨线图标与实心激活态，细节仍在打磨。"
+      ],
+      "releaseUrl": "https://github.com/navostone/bilimusic-themes/releases/download/komi-icons-v0.1.0/navo.komi-manga-icons-0.1.0.bmplugin",
+      "sha256": "6bd65d33aa6552c53a5d59d465de0f853a140779fa48a75fd51a9f66a3cbd9cd",
+      "size": 34414
+    }
+  ]
+}
