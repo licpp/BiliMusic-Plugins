@@ -16,6 +16,23 @@ const protectedFiles = ['organizations.json', 'registry.json']
 // Allowlist local read scopes. Unknown/new permissions need manual review.
 const localRead = new Set(['player.read', 'library.read', 'metadata.read', 'lyrics.read', 'chapters.read', 'statistics.read'])
 const sensitive = permission => !localRead.has(permission)
+// Only known, bounded operations qualify for a routine executable review.
+const routineScopes = new Set([...localRead, 'player.control', 'player.queue.write', 'views.contribute', 'views.open', 'catalog.search', 'extensions.provide'])
+function routinePermission(permission) {
+  const {name, scope} = typeof permission === 'string' ? {name: permission} : permission
+  if (name === 'http.request') return Boolean(scope?.allow?.length && scope.allow.every(row => row.methods.every(method => method === 'GET')))
+  if (name === 'workspace.external') return Boolean(scope?.origins?.length)
+  if (name === 'library.write') return Boolean(scope?.actions?.length && scope.actions.every(action => action === 'playlist.add'))
+  return routineScopes.has(name)
+}
+
+export function passiveVisual({manifest, files}) {
+  if (manifest.entry !== null || manifest.dependencies?.length || manifest.permissions.some(p => (p.name ?? p) !== 'player.control')) return false
+  const categories = Object.entries(manifest.contributes ?? {})
+  if (!categories.length || categories.some(([key]) => !['layouts', 'widgets', 'effects', 'presets'].includes(key))) return false
+  const paths = new Set(categories.flatMap(([key, entries]) => entries.map(item => item.entry.startsWith(key + '/') && item.entry.endsWith('.json') ? item.entry : null)))
+  return !paths.has(null) && paths.size > 0 && [...paths].every(path => files.has(path)) && [...files.keys()].every(path => path === 'manifest.json' || paths.has(path))
+}
 const token = /\b(?:gh[pousr]|npm|github_pat)_[a-z0-9_]{20,}\b/iu
 const keyMaterial = /\b(?:AKIA[A-Z0-9]{16}|BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY)\b/iu
 const includesScope = (older, newer) => Array.isArray(newer) && newer.every(value => older.includes(value))
@@ -299,14 +316,17 @@ export async function scanSubmission({baseline, source, allowOrganizationUpdates
       const assetChanged = changedAssets.some(path => path.startsWith(`assets/${id}/`))
       if (isDeepStrictEqual(previous, plugin) && !changedAuthors.has(plugin.author) && !assetChanged) continue
       if ((author.organization || oldAuthor?.organization) && !allowOrganizationUpdates) failures.push('reserved organization namespace')
-      if (author.organization || oldAuthor?.organization) mergeBlocks.add('受控组织插件需要维护者审核')
+      const organization = author.organization || oldAuthor?.organization
+      const sameOwner = previous && previous.author === plugin.author && previous.publisher === plugin.publisher &&
+        previous.repository === plugin.repository && isDeepStrictEqual(previous.maintainers, plugin.maintainers) && !changedAuthors.has(plugin.author)
+      if (previous && previous.repository !== plugin.repository) mergeBlocks.add('源码仓库发生变化')
       if (!login || !owns(oldAuthor ?? author, login) || (previous?.maintainers?.length && !owns(previous, login))) {
         mergeBlocks.add('投稿人未匹配插件及作者已登记的 GitHub 身份')
       }
       if (!previous) newPlugin = true
       if (previous && (previous.author !== plugin.author || previous.publisher !== plugin.publisher || !isDeepStrictEqual(previous.maintainers, plugin.maintainers))) escalated = true
       if (!previous && plugin.maintainers?.some(person => person.github?.toLowerCase() !== login)) mergeBlocks.add('新插件登记了其他维护者')
-      if (plugin.category !== 'theme') mergeBlocks.add('只有纯声明主题可自动合并')
+
       const publicSource = Boolean(plugin.repository) && (await isPublic(plugin.repository))
       if (!publicSource) highRisk.add('缺少可验证的公开 repository')
       const releases = new Map(plugin.releases.map(release => [release.version, release]))
@@ -315,6 +335,14 @@ export async function scanSubmission({baseline, source, allowOrganizationUpdates
         if (!isDeepStrictEqual(old, releases.get(version))) failures.push(`${id}@${version}: historical release metadata changed or removed`)
       }
       const added = plugin.releases.filter(release => !oldReleases.has(release.version))
+      // Image-only edits cannot change the installed archive. Historical bytes,
+      // metadata, image references and ownership have already been verified.
+      const withoutImages = ({screenshots, icon, ...rest}) => rest
+      if (sameOwner && isDeepStrictEqual(withoutImages(previous), withoutImages(plugin))) {
+        inspected++
+        checks.push({id, ownership: '仅更新展示图片'})
+        continue
+      }
       if (!added.length) mergeBlocks.add('仅元数据或资源变更需要人工审核')
       for (const release of added.length ? added : plugin.releases.slice(0, 1)) {
         inspected++
@@ -324,7 +352,7 @@ export async function scanSubmission({baseline, source, allowOrganizationUpdates
         if (added.length) checkRoutes(release, descriptors, label, failures, warnings)
         const rows = permissionDiff(latest, release)
         const permissions = names(release)
-        if (permissions.some(sensitive)) highRisk.add('包含敏感权限或非本地只读权限')
+        if (permissions.some(sensitive) && (!latest || !release.permissions.every(routinePermission))) highRisk.add('首次使用非只读权限或包含高敏权限')
         if (latest && rows.some(row => row.change === 'expanded')) escalated = true
         if (rows.length) mergeBlocks.add('权限、平台或依赖范围发生变化')
         const domains = [...new Set(release.permissions.flatMap(permission => [...(permission.scope?.allow ?? []).map(row => row.origin), ...(permission.scope?.origins ?? [])].map(origin => new URL(origin).hostname)))]
@@ -343,11 +371,18 @@ export async function scanSubmission({baseline, source, allowOrganizationUpdates
           check.methods = scan.methods
           check.obfuscation = scan.warnings.filter(message => /obfuscation/iu.test(message))
           failures.push(...scan.failures.map(message => `${label}: ${message}`))
-          warnings.push(...scan.warnings.map(message => `${label}: ${message}`))
+          // A bundler may emit one long line. Keep the finding visible and run
+          // smoke tests; do not downgrade any other AST finding.
+          const findings = scan.warnings.filter(message => !latest || !publicSource || !message.endsWith(': Possible obfuscation: very long bundled lines'))
+          if (findings.length !== scan.warnings.length) mergeBlocks.add('打包长行，快审核对源码')
+          warnings.push(...findings.map(message => `${label}: ${message}`))
           const hasVisual = ['layouts', 'widgets', 'effects', 'presets'].some(category => archive.manifest.contributes?.[category]?.length)
+          const visualUpdate = hasVisual && sameOwner && latest && !rows.length && passiveVisual(archive)
+          if (organization && !visualUpdate) mergeBlocks.add('受控组织插件需要维护者审核')
+          if (!visualUpdate && plugin.category !== 'theme') mergeBlocks.add('非主题或可执行插件需要快审')
           if (archive.manifest.contributes?.deviceLayout) mergeBlocks.add('设备布局声明需要维护者审核')
-          else if (!declarationOnly(archive)) mergeBlocks.add('归档含入口、权限、非主题能力或允许列表以外的文件')
-          if (hasVisual) mergeBlocks.add('视觉贡献需要维护者审核')
+          else if (!visualUpdate && !declarationOnly(archive)) mergeBlocks.add('归档含入口、权限、非主题能力或允许列表以外的文件')
+          if (hasVisual && !visualUpdate) mergeBlocks.add('视觉贡献需要维护者审核')
           if (
             !latest &&
             archive.manifest.entry !== null &&
@@ -355,10 +390,13 @@ export async function scanSubmission({baseline, source, allowOrganizationUpdates
           ) {
             highRisk.add('首次提交的可执行插件使用非只读能力')
           }
-          check.smoke = scan.failures.length || scan.warnings.length ? {status: 'skipped', reason: '静态风险需人工复核'} : await sandboxSmoke(archive)
+          check.smoke = scan.failures.length || findings.length ? {status: 'skipped', reason: '静态风险需人工复核'} : await sandboxSmoke(archive)
           const violations = added.length ? failures : warnings
           for (const message of check.smoke.failures ?? []) violations.push(`${label}: ${message}`)
-          for (const message of check.smoke.warnings ?? []) warnings.push(`${label}: ${message}`)
+          for (const message of check.smoke.warnings ?? []) {
+            if (latest && check.smoke.coverage?.includes(message)) mergeBlocks.add(`${label}: ${message}`)
+            else warnings.push(`${label}: ${message}`)
+          }
           if (check.smoke.status === 'failed') warnings.push(`${label}: sandbox smoke failed · ${check.smoke.reason}`)
         } catch (error) {
           const safe = /^Release asset (?:size or SHA-256 mismatch|download failed \(HTTP \d{3} or invalid size\)|exceeds its declared size)$/u

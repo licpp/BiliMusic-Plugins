@@ -454,7 +454,15 @@ test('historical visual packages stay immutable while new visual releases are re
   assert.deepEqual(routine.failures, [])
   assert.equal(routine.classification, 'routine-update')
   assert.equal(routine.risk_level, 'L1')
-  assert.match(submissionReport(routine), /视觉贡献需要维护者审核/)
+  assert.match(submissionReport(routine), /投稿人未匹配/)
+  for (const dir of [data.baseline, data.source]) {
+    await writeFile(join(dir, 'authors', 'community.json'), json({...author, maintainers: [{name: 'Community', github: 'Contributor'}]}))
+  }
+  assert.equal((await data.scan(next)).risk_level, 'L0')
+  const scripted = visualRelease('luna', {version: '1.1.0', code: 'export function activate() {}'})
+  await data.setPlugin([scripted.metadata, original.metadata])
+  assert.equal((await data.scan(scripted)).auto_merge_eligible, false)
+  await data.setPlugin([next.metadata, original.metadata])
 
   await writeFile(join(data.source, 'packages', plugin.id, '1.0.0.bmplugin'), 'replaced bytes')
   const changedBytes = await data.scan(next)

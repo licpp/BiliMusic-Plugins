@@ -34,7 +34,7 @@ bilimusic-plugin dev
 
 [主题材质示例](https://github.com/licpp/BiliMusic-Desktop/blob/main/docs/plugin-platform/THEME_MATERIALS.md)可跟随当前播放封面。使用含 `material` 的主题时，插件清单和投稿版本记录的 `minAppVersion` 均须至少为 `0.6.0`。可使用 `@bilimusic/plugin-tools@1.3.0` 和 `@bilimusic/plugin-sdk@1.5.0` 或对应的仓库源码构建。已有主题升级时保留旧版本。
 
-只含 `light`、`dark`、`material` 的主题 JSON 可按 L0 规则审核。封面由宿主处理，不需要播放或网络权限。资源、作者归属和权限校验继续生效，受控组织的投稿需要维护者审核。
+只含 `light`、`dark`、`material` 的主题 JSON 可按 L0 规则审核。封面由宿主处理，不需要播放或网络权限。资源、作者归属和权限校验继续生效，受控组织的投稿仍须通过组织身份校验。
 
 ## 校验器与权限表
 
@@ -53,7 +53,7 @@ bilimusic-plugin dev
 
 - 静态风险未排除时跳过执行。沙箱使用锁定的官方 SDK，模拟已连接账号、空存储及内置服务投影，不联网、不使用真实凭据。声明的命令逐个触发，跟进打开的目录、子目录、游标分页、可达的播放解析及歌词搜索。每次最多探索 24 个目录，每个最多 3 页，合计最多 32 页，最多记录 32 项发现。
 - 新包的明确契约错误会阻断。历史包仅改资料时，新探测结果供复核。报告中 `partial` 表示需要复核，例如用户选择、界面和事件、外部服务、顺序清单重读、部分明细或超出探测上限。`passed` 只说明已执行路径通过。源码与发行包能否复现、真实登录和业务结果仍需人工判断。
-- 视觉贡献使用主仓生成的同一份 `scripts/plugins/lib/contract.mjs`、`scripts/tests/protocols.json` 与 `scripts/tests/m12-parity.json`、`scripts/tests/m13-parity.json` 样本；来源路径、宿主基线、SDK 版本和副本 sha256 记录在 `scripts/plugins/lib/contracts.meta.json`。归档校验声明字段、平台、能力、权限、绘制层、引用、区域和展开上限；缺少必需能力、越权引用、引用环或超限包直接拒绝。平台专有能力按必需或可选声明：`window.floating` 自 0.6.2 起仅适用于桌面平台，窗口创建、更新和属性调整均需该权限。基于内置布局的派生布局（`base`/`adjustments`）是 R47 新能力，清单和版本记录的 `minAppVersion` 必须不低于 `0.6.3`，`replace` 子树可保留目标区域、替换为组件或新增不同名合法区域，但不得占用基底其他已登记区域 ID（即使该区域此前已被 `hide` 或 `remove`）；preset 的 `layout` 不能指向宿主控件，受保护区域继续保留 `requiredAction`。R49 预设可调选项（`presets[].options`）要求清单和版本记录的 `minAppVersion` 不低于 `0.6.4`；归档校验读取同包实际布局、组件和特效文档，核对公开目标贡献引用与实例路径、参数类型/范围/枚举或字符串长度（数值步长以 `min ?? 0` 为起点，缺边界时继承或拒绝目标值域并按目标步长/起点对齐，浮点误差 1e-9）、简单条件图的有界无环与类型匹配、受控局部样式部件与属性（surface 仅允许绑定布局根节点及 background/color，选项绑定的枚举属性仅接受逐属性声明的有限 `values` 白名单，不提供 token、grid-line、track-list 或 function-list 解析器；`transform`/`filter`/`mask-image`/`grid-template-columns` 仅 `none`，`grid-column`/`grid-row` 仅 `auto`，`overflow` 仅单个合法关键字；旧版布局静态 `presentation.set` 保持原有受限安全值语法，不受选项枚举规则影响），以及可选区绑定，禁止跨包不可验证绑定、重复写冲突、未知字段/目标、任意 CSS、权限和必需动作；技术参数默认不展示。旧完整布局、动效、组件和无 `options` 预设仍按 `0.6.0`/`0.6.3` 兼容，已有作者无需迁移；声明式视觉贡献继续按 L1 人工复核，不自动合并。目录保留旧版发布与索引，客户端按应用版本、平台和必需能力选择兼容版本。
+- 视觉贡献使用主仓生成的同一份 `scripts/plugins/lib/contract.mjs`、`scripts/tests/protocols.json` 与 `scripts/tests/m12-parity.json`、`scripts/tests/m13-parity.json` 样本；来源路径、宿主基线、SDK 版本和副本 sha256 记录在 `scripts/plugins/lib/contracts.meta.json`。归档校验声明字段、平台、能力、权限、绘制层、引用、区域和展开上限；缺少必需能力、越权引用、引用环或超限包直接拒绝。平台专有能力按必需或可选声明：`window.floating` 自 0.6.2 起仅适用于桌面平台，窗口创建、更新和属性调整均需该权限。基于内置布局的派生布局（`base`/`adjustments`）是 R47 新能力，清单和版本记录的 `minAppVersion` 必须不低于 `0.6.3`，`replace` 子树可保留目标区域、替换为组件或新增不同名合法区域，但不得占用基底其他已登记区域 ID（即使该区域此前已被 `hide` 或 `remove`）；preset 的 `layout` 不能指向宿主控件，受保护区域继续保留 `requiredAction`。R49 预设可调选项（`presets[].options`）要求清单和版本记录的 `minAppVersion` 不低于 `0.6.4`；归档校验读取同包实际布局、组件和特效文档，核对公开目标贡献引用与实例路径、参数类型/范围/枚举或字符串长度（数值步长以 `min ?? 0` 为起点，缺边界时继承或拒绝目标值域并按目标步长/起点对齐，浮点误差 1e-9）、简单条件图的有界无环与类型匹配、受控局部样式部件与属性（surface 仅允许绑定布局根节点及 background/color，选项绑定的枚举属性仅接受逐属性声明的有限 `values` 白名单，不提供 token、grid-line、track-list 或 function-list 解析器；`transform`/`filter`/`mask-image`/`grid-template-columns` 仅 `none`，`grid-column`/`grid-row` 仅 `auto`，`overflow` 仅单个合法关键字；旧版布局静态 `presentation.set` 保持原有受限安全值语法，不受选项枚举规则影响），以及可选区绑定，禁止跨包不可验证绑定、重复写冲突、未知字段/目标、任意 CSS、权限和必需动作；技术参数默认不展示。旧完整布局、动效、组件和无 `options` 预设仍按 `0.6.0`/`0.6.3` 兼容，已有作者无需迁移；符合 L0 条件的纯声明视觉更新可自动合并，其余按风险分级审核。目录保留旧版发布与索引，客户端按应用版本、平台和必需能力选择兼容版本。
 - 主仓支持 0.6.4 预设可调选项的正式版本发布前（当前客户端为 0.6.3），市场只完成 R49 校验与样本准备，不实际接收或合并带 `options` 的新格式投稿；旧版本包和索引继续保留，0.6.3 及以下客户端仍按 `minAppVersion` 选出旧包。现有 L0/L1/L2 审核规则保持不变，维护脚本变更触发的 L2 与维护者例外另行处理，不在校验同步中放宽。交接条件：主仓 R49/M13 合入并发布支持 `0.6.4` 预设选项的客户端后，市场按该提交重新同步契约和共用样本、合入校验变更，再开放新选项格式投稿。
 - 维护者同步宿主时，将正式版本的 `src/services/applicationServiceRoutes.json` 复制到 `scripts/plugins/lib/`，按首次可用版本更新 `route-versions.json`。当前基线是 0.6.0（既有路由不追溯更早下限），增量来自 [0.6.1](https://github.com/licpp/BiliMusic-Desktop/commit/4cebc68b3865b793899447aaf2e2a97d30765c24)。同步 SDK 时一起更新精确版本和锁文件，再运行 `node --test scripts/tests/*.mjs`。
 - 受控的契约再同步由主仓生成器离线完成：在宿主仓库执行 `pnpm run plugins:contracts -- --market <市场检出目录>`，由同一份 `contracts.mjs` 和 `packages/plugin-sdk` 生成物写入 `scripts/plugins/lib/{contract,webview,limits,permissions}.mjs` 与 `scripts/tests/protocols.json`；再将 `tests/fixtures/m12-parity.json` 与 `tests/fixtures/m13-parity.json` 原样复制为 `scripts/tests/m12-parity.json`、`scripts/tests/m13-parity.json`，核对并更新 `contracts.meta.json` 中的源/副本 sha256 后执行 `node --test scripts/tests/*.mjs`。该流程只读取本地宿主源码，不依赖未发布 npm 包或网络；测试会拒绝与元数据摘要不一致的副本。
@@ -83,7 +83,7 @@ bilimusic-plugin dev
 - 可选的市场图标和截图放在 `plugins/assets/<插件 ID>/`，使用可分发的 PNG、JPEG 或 WebP，每张最大 3 MiB。主题随包提供主题描述和资源。
 - 在 PR 写明源码提交 SHA、构建方式、依赖锁、已验证平台和权限用途。网络访问须声明具体域名，第三方账号路由需要维护者审核。插件播放使用 B 站来源。
 
-CI 在 PR 更新时报告 L0、L1 或 L2、权限差异、源码检测和沙箱结果。满足条件的 L0 纯声明主题可以自动合并。已有作者须提前在作者记录登记其 GitHub 登录名，新作者在投稿时登记自己的登录名。其他分级见 [安全审核](README.md#安全审核)。
+CI 在 PR 更新时报告 L0、L1 或 L2、权限差异、源码检测和沙箱结果。满足条件的 L0 纯声明主题、纯视觉版本更新和展示图片更新可以自动合并。已有作者须提前在作者记录登记其 GitHub 登录名，新作者在投稿时登记自己的登录名。其他分级见 [安全审核](README.md#安全审核)。
 
 本机校验需先执行 `npm ci --ignore-scripts`。可用 `node scripts/plugins/check-submission.mjs <基线SHA> <投稿SHA> --pr-author <GitHub登录名>` 预检 Git 变更。签发在受 `main` 分支限制的发布环境完成。
 
