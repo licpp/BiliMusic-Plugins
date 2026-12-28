@@ -18,11 +18,101 @@
     "assets/lgcjhjd.annual-report/04-top-artists.png",
     "assets/lgcjhjd.annual-report/05-artist-wall.png",
     "assets/lgcjhjd.annual-report/06-highlights.png",
-    "assets/lgcjhjd.annual-report/07-spring.png"
+    "assets/lgcjhjd.annual-report/07-spring.png",
+    "assets/lgcjhjd.annual-report/08-self-built.png"
   ],
   "repository": "https://github.com/LGCJHJD/annual-report",
   "supportUrl": "https://github.com/LGCJHJD/annual-report/issues",
   "releases": [
+    {
+      "version": "0.1.1",
+      "format": "bmplugin/1",
+      "hostApiVersion": 2,
+      "minAppVersion": "0.6.0",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "permissions": [
+        {
+          "name": "views.open"
+        },
+        {
+          "name": "views.contribute"
+        },
+        {
+          "name": "statistics.read"
+        },
+        {
+          "name": "player.read"
+        },
+        {
+          "name": "files.write",
+          "required": false
+        },
+        {
+          "name": "clipboard.write",
+          "required": false
+        },
+        {
+          "name": "http.request",
+          "scope": {
+            "allow": [
+              {
+                "methods": [
+                  "GET"
+                ],
+                "origin": "https://api.bilibili.com",
+                "pathPrefix": "/x/web-interface/view"
+              },
+              {
+                "methods": [
+                  "GET"
+                ],
+                "origin": "https://api.bilibili.com",
+                "pathPrefix": "/x/tag/archive/tags"
+              },
+              {
+                "methods": [
+                  "GET"
+                ],
+                "origin": "https://i0.hdslb.com",
+                "pathPrefix": "/bfs/"
+              },
+              {
+                "methods": [
+                  "GET"
+                ],
+                "origin": "https://i1.hdslb.com",
+                "pathPrefix": "/bfs/"
+              },
+              {
+                "methods": [
+                  "GET"
+                ],
+                "origin": "https://i2.hdslb.com",
+                "pathPrefix": "/bfs/"
+              }
+            ]
+          }
+        }
+      ],
+      "changelog": [
+        "年度主报告统一使用宿主统计，保证全年数字连续；本机自建统计独立展示在附录“本机启用以来”。",
+        "封面改用宿主 referenceArtwork/resolveArtwork 授权引用并声明最小图片域名范围，修复客户端不显示封面问题。",
+        "用视频标题规则清洗宿主未匹配的曲目名，识别失败时即时从标题兜底解析。",
+        "关闭 Vite modulepreload polyfill 减少扫描误报；为车机旧 WebView 补齐 flatMap；存储配额不足时停止重试。",
+        "在探索/搜索页新增「年度听歌报告」入口卡片，并补充插件工具入口。"
+      ],
+      "releaseUrl": "https://github.com/LGCJHJD/annual-report/releases/download/plugin-lgcjhjd.annual-report-v0.1.1/lgcjhjd.annual-report-0.1.1.bmplugin",
+      "sha256": "226dc26ccc9cd32f76619c7feea8ebc48dbe7b97bf69f4ccd3b92575e817f48a",
+      "size": 370023
+    },
     {
       "version": "0.1.0",
       "format": "bmplugin/1",
