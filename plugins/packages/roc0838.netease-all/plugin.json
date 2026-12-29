@@ -134,12 +134,11 @@
       "changelog": [
         "新增内存诊断日志：记录账号连接态、每次 accounts.request 的路由/参数/耗时/响应结构与原始错误码和错误消息（仅内存保留最近 150 条，不落盘、不上传，账号昵称与连接句柄已脱敏）。",
         "标准页新增「导出诊断日志」按钮：一键复制完整日志到剪贴板，方便反馈问题；复制被拒时降级为页面展示末尾日志片段供截图。",
-        "同步镜像关键事件到宿主 diagnostics.log（owned 能力，无新增权限）。",
         "新增 clipboard.write（types: text）权限，仅在该按钮点击时使用，宿主会弹出一次剪贴板写入确认。"
       ],
       "releaseUrl": "https://github.com/roc0838/bilimusic-netease-all/releases/download/plugin-roc0838.netease-all-v1.1.2/roc0838.netease-all-1.1.2.bmplugin",
-      "sha256": "afb173c8b7121b845c4fb1864fb8acc47c256a051092db3cada12ef275d512a6",
-      "size": 153190
+      "sha256": "1bbab299c853b23431228e99f202a6a40a291017d003c852ea5af346fcd340c0",
+      "size": 152588
     },
     {
       "version": "1.1.1",
