@@ -14,6 +14,133 @@
   "supportUrl": "https://github.com/roc0838/bilimusic-netease-all/issues",
   "releases": [
     {
+      "version": "1.1.5",
+      "format": "bmplugin/1",
+      "hostApiVersion": 2,
+      "minAppVersion": "0.6.1",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "permissions": [
+        {
+          "name": "accounts.connect",
+          "scope": {
+            "providers": [
+              "netease"
+            ]
+          }
+        },
+        {
+          "name": "accounts.request",
+          "scope": {
+            "routes": [
+              "netease.cloud-songs",
+              "netease.user-playlists",
+              "netease.playlist-detail",
+              "netease.song-detail",
+              "netease.daily-songs"
+            ]
+          }
+        },
+        {
+          "name": "http.request",
+          "required": false,
+          "scope": {
+            "allow": [
+              {
+                "origin": "https://p1.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p2.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p3.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p4.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "views.open",
+          "scope": {
+            "renderers": [
+              "standard"
+            ]
+          }
+        },
+        {
+          "name": "views.contribute"
+        },
+        {
+          "name": "extensions.provide",
+          "scope": {
+            "contracts": [
+              "bilimusic.content.browse"
+            ]
+          }
+        },
+        {
+          "name": "catalog.search",
+          "scope": {
+            "providers": [
+              "bilibili"
+            ],
+            "kinds": [
+              "video"
+            ]
+          }
+        },
+        {
+          "name": "player.control",
+          "scope": {
+            "actions": [
+              "play"
+            ]
+          }
+        },
+        {
+          "name": "clipboard.write",
+          "scope": {
+            "types": [
+              "text"
+            ]
+          }
+        }
+      ],
+      "changelog": [
+        "修复在云盘 / 歌单 / 推荐任意页面点击「日志」后页面被锁死（显示「页面更新失败」，Tab 与按钮全部无响应，退出重进仍不可用）。",
+        "根因是复制失败后的日志预览使用了 Text.lines=12，超出宿主标准页契约上限 1..8，导致整次页面更新校验失败。现在日志预览按行拆成多个 Text 块，并对所有文本长度、行数与非法字符做契约范围内清洗。",
+        "渲染异常增加兜底极简树；日志内容、导出逻辑与权限范围与 1.1.4 一致，无新增权限。"
+      ],
+      "releaseUrl": "https://github.com/roc0838/bilimusic-netease-all/releases/download/plugin-roc0838.netease-all-v1.1.5/roc0838.netease-all-1.1.5.bmplugin",
+      "sha256": "a07965a143f38ad285827b59dd88255ae82f423df7e99058acce23627d634feb",
+      "size": 155814
+    },
+    {
       "version": "1.1.4",
       "format": "bmplugin/1",
       "hostApiVersion": 2,
