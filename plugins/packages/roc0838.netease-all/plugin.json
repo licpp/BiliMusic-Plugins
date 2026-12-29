@@ -14,6 +14,134 @@
   "supportUrl": "https://github.com/roc0838/bilimusic-netease-all/issues",
   "releases": [
     {
+      "version": "1.1.2",
+      "format": "bmplugin/1",
+      "hostApiVersion": 2,
+      "minAppVersion": "0.6.1",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "permissions": [
+        {
+          "name": "accounts.connect",
+          "scope": {
+            "providers": [
+              "netease"
+            ]
+          }
+        },
+        {
+          "name": "accounts.request",
+          "scope": {
+            "routes": [
+              "netease.cloud-songs",
+              "netease.user-playlists",
+              "netease.playlist-detail",
+              "netease.song-detail",
+              "netease.daily-songs"
+            ]
+          }
+        },
+        {
+          "name": "http.request",
+          "required": false,
+          "scope": {
+            "allow": [
+              {
+                "origin": "https://p1.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p2.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p3.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p4.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "views.open",
+          "scope": {
+            "renderers": [
+              "standard"
+            ]
+          }
+        },
+        {
+          "name": "views.contribute"
+        },
+        {
+          "name": "extensions.provide",
+          "scope": {
+            "contracts": [
+              "bilimusic.content.browse"
+            ]
+          }
+        },
+        {
+          "name": "catalog.search",
+          "scope": {
+            "providers": [
+              "bilibili"
+            ],
+            "kinds": [
+              "video"
+            ]
+          }
+        },
+        {
+          "name": "player.control",
+          "scope": {
+            "actions": [
+              "play"
+            ]
+          }
+        },
+        {
+          "name": "clipboard.write",
+          "scope": {
+            "types": [
+              "text"
+            ]
+          }
+        }
+      ],
+      "changelog": [
+        "新增内存诊断日志：记录账号连接态、每次 accounts.request 的路由/参数/耗时/响应结构与原始错误码和错误消息（仅内存保留最近 150 条，不落盘、不上传，账号昵称与连接句柄已脱敏）。",
+        "标准页新增「导出诊断日志」按钮：一键复制完整日志到剪贴板，方便反馈问题；复制被拒时降级为页面展示末尾日志片段供截图。",
+        "同步镜像关键事件到宿主 diagnostics.log（owned 能力，无新增权限）。",
+        "新增 clipboard.write（types: text）权限，仅在该按钮点击时使用，宿主会弹出一次剪贴板写入确认。"
+      ],
+      "releaseUrl": "https://github.com/roc0838/bilimusic-netease-all/releases/download/plugin-roc0838.netease-all-v1.1.2/roc0838.netease-all-1.1.2.bmplugin",
+      "sha256": "afb173c8b7121b845c4fb1864fb8acc47c256a051092db3cada12ef275d512a6",
+      "size": 153190
+    },
+    {
       "version": "1.1.1",
       "format": "bmplugin/1",
       "hostApiVersion": 2,
