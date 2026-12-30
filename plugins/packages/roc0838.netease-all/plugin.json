@@ -14,6 +14,133 @@
   "supportUrl": "https://github.com/roc0838/bilimusic-netease-all/issues",
   "releases": [
     {
+      "version": "1.1.6",
+      "format": "bmplugin/1",
+      "hostApiVersion": 2,
+      "minAppVersion": "0.6.1",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "permissions": [
+        {
+          "name": "accounts.connect",
+          "scope": {
+            "providers": [
+              "netease"
+            ]
+          }
+        },
+        {
+          "name": "accounts.request",
+          "scope": {
+            "routes": [
+              "netease.cloud-songs",
+              "netease.user-playlists",
+              "netease.playlist-detail",
+              "netease.song-detail",
+              "netease.daily-songs"
+            ]
+          }
+        },
+        {
+          "name": "http.request",
+          "required": false,
+          "scope": {
+            "allow": [
+              {
+                "origin": "https://p1.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p2.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p3.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              },
+              {
+                "origin": "https://p4.music.126.net",
+                "pathPrefix": "/",
+                "methods": [
+                  "GET"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "views.open",
+          "scope": {
+            "renderers": [
+              "standard"
+            ]
+          }
+        },
+        {
+          "name": "views.contribute"
+        },
+        {
+          "name": "extensions.provide",
+          "scope": {
+            "contracts": [
+              "bilimusic.content.browse"
+            ]
+          }
+        },
+        {
+          "name": "catalog.search",
+          "scope": {
+            "providers": [
+              "bilibili"
+            ],
+            "kinds": [
+              "video"
+            ]
+          }
+        },
+        {
+          "name": "player.control",
+          "scope": {
+            "actions": [
+              "play"
+            ]
+          }
+        },
+        {
+          "name": "clipboard.write",
+          "scope": {
+            "types": [
+              "text"
+            ]
+          }
+        }
+      ],
+      "changelog": [
+        "针对 iOS 剪贴板写入返回 internal / 插件操作失败：完整报告失败后自动用精简报告（≤3000 字符）重试一次 clipboard.write。",
+        "仍失败时展示 Input 手动复制框（长按全选复制，不依赖宿主剪贴板 API）与末尾日志预览（可截图），提示含两次失败的错误码与原始错误字段。",
+        "新增 console.info 报告输出，配合 0.6.6 USB 实机调试抓取日志；manifest.components 增加 Input，权限范围与 1.1.5 一致，无新增权限。"
+      ],
+      "releaseUrl": "https://github.com/roc0838/bilimusic-netease-all/releases/download/plugin-roc0838.netease-all-v1.1.6/roc0838.netease-all-1.1.6.bmplugin",
+      "sha256": "f7420d06d4aa29fdac5b047cc35f4f8fcd2b2dfc2b8f41f6c4769e770eaa8e94",
+      "size": 157698
+    },
+    {
       "version": "1.1.5",
       "format": "bmplugin/1",
       "hostApiVersion": 2,
